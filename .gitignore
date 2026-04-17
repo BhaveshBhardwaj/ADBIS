@@ -32,3 +32,6 @@ htmlcov/
 
 postgres_data/
 es_data/
+
+packages/adbis-live-client/*.tgz
+tmp_live_summary.json

@@ -10,6 +10,9 @@ class Topics:
     INCIDENT_LABELS = "incident.labels"
     MODEL_RETRAIN_REQUESTS = "model.retrain.requests"
     MODEL_PROMOTIONS = "model.promotions"
+    DECEPTION_ENGAGEMENTS = "deception.engagements"
+    DATA_MIGRATION_REQUESTS = "data.migration.requests"
+    DATA_MIGRATION_STATUS = "data.migration.status"
 
     ALL = [
         TELEMETRY_RAW,
@@ -23,4 +26,7 @@ class Topics:
         INCIDENT_LABELS,
         MODEL_RETRAIN_REQUESTS,
         MODEL_PROMOTIONS,
+        DECEPTION_ENGAGEMENTS,
+        DATA_MIGRATION_REQUESTS,
+        DATA_MIGRATION_STATUS,
     ]

@@ -25,7 +25,23 @@ async def consume_retrain_requests(service: LearningService) -> None:
     await consumer.start()
     try:
         async for message in consumer.messages():
-            await service.maybe_promote(message["correlation_id"])
+            trace_id = message.get("trace_id", "")
+            try:
+                await service.maybe_promote(message["correlation_id"])
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("learning retrain processing failed", extra={"trace_id": trace_id})
+                try:
+                    await service.publisher.publish_dlq(
+                        consumer.topic,
+                        message,
+                        str(exc),
+                        trace_id=trace_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception("learning failed to publish dlq event", extra={"trace_id": trace_id})
+            finally:
+                if not consumer.auto_commit:
+                    await consumer.commit()
     finally:
         await consumer.stop()
 
@@ -39,8 +55,24 @@ async def consume_labels(service: LearningService) -> None:
     )
     await consumer.start()
     try:
-        async for _ in consumer.messages():
-            LOGGER.info("incident label ingested", extra={"trace_id": ""})
+        async for message in consumer.messages():
+            trace_id = message.get("trace_id", "")
+            try:
+                LOGGER.info("incident label ingested", extra={"trace_id": trace_id})
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("learning label processing failed", extra={"trace_id": trace_id})
+                try:
+                    await service.publisher.publish_dlq(
+                        consumer.topic,
+                        message,
+                        str(exc),
+                        trace_id=trace_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception("learning failed to publish dlq event", extra={"trace_id": trace_id})
+            finally:
+                if not consumer.auto_commit:
+                    await consumer.commit()
     finally:
         await consumer.stop()
 

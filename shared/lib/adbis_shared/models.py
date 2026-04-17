@@ -37,6 +37,9 @@ class Policy(Base):
     name: Mapped[str] = mapped_column(String(120), unique=True)
     high_auto_response: Mapped[bool] = mapped_column(Boolean, default=False)
     critical_auto_response: Mapped[bool] = mapped_column(Boolean, default=True)
+    exfiltration_block_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    honeypot_engagement_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    redact_export_payloads: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
@@ -106,3 +109,42 @@ class AuditChainRecord(Base):
     prev_hash: Mapped[str] = mapped_column(String(128))
     record_hash: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class DataMigrationJob(Base):
+    __tablename__ = "data_migration_jobs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    entity_type: Mapped[str] = mapped_column(String(64), index=True)
+    operation: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(32), default="queued")
+    records_total: Mapped[int] = mapped_column(Integer, default=0)
+    records_processed: Mapped[int] = mapped_column(Integer, default=0)
+    records_failed: Mapped[int] = mapped_column(Integer, default=0)
+    error_log: Mapped[str | None] = mapped_column(Text, nullable=True)
+    initiated_by: Mapped[str] = mapped_column(String(120))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class HoneypotLure(Base):
+    __tablename__ = "honeypot_lures"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    lure_type: Mapped[str] = mapped_column(String(64))
+    resource_name: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    trigger_conditions_json: Mapped[str] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class HoneypotEngagement(Base):
+    __tablename__ = "honeypot_engagements"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    lure_id: Mapped[str] = mapped_column(String(36), index=True)
+    entity_id: Mapped[str] = mapped_column(String(120), index=True)
+    correlation_id: Mapped[str] = mapped_column(String(36), index=True)
+    detected_access_json: Mapped[str] = mapped_column(Text)
+    engaged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

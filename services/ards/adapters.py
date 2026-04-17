@@ -88,6 +88,38 @@ class KeycloakAdminAdapter:
 
         return await self.breaker.run(_call)
 
+    async def require_two_factor_setup(self, username: str) -> ActionResult:
+        async def _call() -> ActionResult:
+            token = await self._admin_token()
+            user_id = await self._find_user_id(token, username)
+            user_url = (
+                f"{self.settings.keycloak_base_url}/admin/realms/{self.settings.keycloak_realm}"
+                f"/users/{user_id}"
+            )
+
+            async with httpx.AsyncClient(timeout=10) as client_http:
+                read_response = await client_http.get(
+                    user_url,
+                    headers={"Authorization": f"Bearer {token}"},
+                )
+                read_response.raise_for_status()
+                user_payload = read_response.json()
+
+                required_actions = set(user_payload.get("requiredActions") or [])
+                required_actions.add("CONFIGURE_TOTP")
+                user_payload["requiredActions"] = sorted(required_actions)
+
+                update_response = await client_http.put(
+                    user_url,
+                    headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                    json=user_payload,
+                )
+                update_response.raise_for_status()
+
+            return ActionResult(status="executed", detail="step-up 2FA required")
+
+        return await self.breaker.run(_call)
+
 
 class KubernetesIsolationAdapter:
     def __init__(self, settings: Settings):

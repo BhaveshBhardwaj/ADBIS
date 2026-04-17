@@ -23,6 +23,13 @@ class MemoryPublisher:
 
 
 class DummyKC:
+    async def require_two_factor_setup(self, username: str):
+        class R:
+            status = "executed"
+            detail = f"2fa required {username}"
+
+        return R()
+
     async def kill_sessions_and_revoke_tokens(self, username: str):
         class R:
             status = "executed"

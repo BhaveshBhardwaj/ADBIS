@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     keycloak_admin_username: str = "admin"
     keycloak_admin_password: str = "admin"
     oidc_audience: str = "account"
+    demo_admin_token: str = "adbis-dev-admin-token"
 
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
@@ -37,6 +38,13 @@ class Settings(BaseSettings):
     enable_kafka: bool = True
     enable_kube_isolation: bool = False
     otel_exporter_otlp_endpoint: str | None = None
+
+    kafka_consumer_auto_commit: bool = True
+    kafka_dlq_suffix: str = ".dlq"
+    kafka_publish_retry_attempts: int = 3
+    kafka_publish_retry_backoff_seconds: float = 0.2
+    kafka_publish_retry_max_backoff_seconds: float = 2.0
+    kafka_publish_retry_jitter_factor: float = 0.2
 
     aes_master_key_b64: str | None = Field(default=None)
 

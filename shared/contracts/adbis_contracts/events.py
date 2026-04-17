@@ -34,6 +34,11 @@ class TelemetryEvent(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     geo: str | None = None
     device_fingerprint: str | None = None
+    session_cookie_hash: str | None = None
+    browser_dna: str | None = None
+    behavior_velocity: float | None = None
+    behavior_anomaly_score: float | None = None
+    failed_2fa_attempts: int | None = None
 
 
 class ProfileSnapshot(BaseModel):
@@ -43,6 +48,11 @@ class ProfileSnapshot(BaseModel):
     login_hours_histogram: dict[str, int] = Field(default_factory=dict)
     geo_histogram: dict[str, int] = Field(default_factory=dict)
     sensitivity_distribution: dict[str, int] = Field(default_factory=dict)
+    fingerprint_histogram: dict[str, int] = Field(default_factory=dict)
+    cookie_histogram: dict[str, int] = Field(default_factory=dict)
+    browser_dna_histogram: dict[str, int] = Field(default_factory=dict)
+    avg_behavior_velocity: float = 0
+    avg_behavior_anomaly_score: float = 0
     avg_access_count: float = 0
     event_count: int = 0
     sequence_window: list[str] = Field(default_factory=list)
@@ -94,6 +104,9 @@ class ResponseAction(BaseModel):
         "tokens_revoke",
         "account_lock",
         "network_isolate",
+        "step_up_2fa",
+        "exfiltration_block",
+        "deception_engagement",
         "manual_review",
     ]
     status: Literal["executed", "failed", "deferred", "skipped"]
@@ -141,3 +154,26 @@ class ModelPromotionDecision(BaseModel):
     promoted: bool
     metrics: dict[str, float] = Field(default_factory=dict)
     decided_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class DataMigrationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(default_factory=lambda: str(uuid4()))
+    operation: Literal["import", "export"]
+    entity_type: Literal["alerts", "audit_records", "incident_labels"]
+    initiated_by: str
+    options: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class DataMigrationStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str
+    status: Literal["queued", "in_progress", "completed", "failed"]
+    records_total: int = 0
+    records_processed: int = 0
+    records_failed: int = 0
+    detail: str | None = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

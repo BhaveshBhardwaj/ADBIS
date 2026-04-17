@@ -3,6 +3,16 @@
 Python monorepo implementing the ADBIS MVP backend vertical slice:
 telemetry ingest -> profile update -> anomaly scoring -> AI reasoning -> response -> audit chain.
 
+## Hackathon demo highlights
+
+- Live real-data ingestion source: GitHub public events API (`/demo/realtime/run`)
+- Live attack-lab simulation endpoint: (`/demo/attack/run`)
+- Host real telemetry script: active network flow ingestion from your machine (`scripts/realtime_data_ingest.py`)
+- Real-time visual console: `GET /smoke-ui`
+- Correlation-level evidence endpoint: `GET /demo/correlation/{correlation_id}`
+- Immutable proof trail: BAT hash chain in `audit_records`
+- npm-style plugin package and CLI: `packages/adbis-live-client`
+
 ## Quick start
 
 1. Copy environment:
@@ -13,6 +23,8 @@ telemetry ingest -> profile update -> anomaly scoring -> AI reasoning -> respons
    - `http://localhost:8000`
 4. Metrics:
    - `http://localhost:8000/metrics`
+5. Live console:
+   - `http://localhost:8000/smoke-ui`
 
 ## Services
 
@@ -28,6 +40,73 @@ telemetry ingest -> profile update -> anomaly scoring -> AI reasoning -> respons
 ## Testing
 
 - `pytest -q`
+
+## Real-data demo runbook
+
+### Option A: One-click API demo (real external feed)
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/demo/realtime/run -Method Post -ContentType "application/json" -Body '{"source":"github_events","max_events":25}'
+```
+
+### Option B: Host network telemetry (real local data)
+
+```powershell
+py -3 scripts/realtime_data_ingest.py --source network --max-events 25 --iterations 3 --interval-seconds 2
+```
+
+### Option C: Real-time dashboard
+
+1. Open `http://localhost:8000/smoke-ui`
+2. Click `Run Real-Time Demo`
+3. Show the correlation ID and stage counters updating live
+4. Open `/demo/correlation/{correlation_id}` to show raw audit-backed proof JSON
+
+## npm client / plugin package
+
+Install local package:
+
+```bash
+npm install ./packages/adbis-live-client
+```
+
+Run CLI:
+
+```bash
+adbis-live status
+adbis-live run --source github_events --max-events 30 --watch
+adbis-live attack --scenario lotl_powershell --entity-id user@site --max-events 10 --watch
+adbis-live summary <correlation-id>
+```
+
+Use as website SDK:
+
+```js
+import { ADBISClient } from "adbis-live-client";
+
+const adbis = new ADBISClient({
+   baseUrl: "http://localhost:8000",
+   authToken: "YOUR_OPERATOR_TOKEN",
+   entityId: "owner@mysite.com",
+   autoCapture: true,
+});
+
+await adbis.connect();
+```
+
+Use as one-call embeddable widget:
+
+```js
+import { installADBISProtection } from "adbis-live-client";
+
+installADBISProtection({
+   baseUrl: "http://localhost:8000",
+   authToken: "YOUR_OPERATOR_TOKEN",
+   entityId: "owner@mysite.com",
+   title: "ADBIS Defense Console",
+   autoCapture: true,
+});
+```
 
 ## Notes
 

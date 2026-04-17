@@ -9,6 +9,7 @@ from shared.lib.adbis_shared.settings import get_settings
 
 
 bearer = HTTPBearer(auto_error=True)
+_DEMO_ENABLED_ENVS = {"dev", "local", "test"}
 
 
 class OIDCVerifier:
@@ -31,14 +32,23 @@ class OIDCVerifier:
 
 
 verifier = OIDCVerifier()
+settings = get_settings()
 
 
 def require_roles(*roles: str):
     def _verify(credentials: HTTPAuthorizationCredentials = Security(bearer)) -> dict:
-        try:
-            claims = verifier.decode(credentials.credentials)
-        except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=401, detail="invalid token") from exc
+        token = credentials.credentials
+
+        if settings.app_env in _DEMO_ENABLED_ENVS and token == settings.demo_admin_token:
+            claims = {
+                "preferred_username": "demo-admin",
+                "realm_access": {"roles": ["admin", "analyst"]},
+            }
+        else:
+            try:
+                claims = verifier.decode(token)
+            except Exception as exc:  # noqa: BLE001
+                raise HTTPException(status_code=401, detail="invalid token") from exc
 
         token_roles = set(claims.get("realm_access", {}).get("roles", []))
         if roles and not token_roles.intersection(set(roles)):

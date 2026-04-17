@@ -33,10 +33,25 @@ async def run() -> None:
     LOGGER.info("ards worker started", extra={"trace_id": ""})
     try:
         async for message in consumer.messages():
-            enriched = EnrichedAlert.model_validate(message["payload"])
-            if enriched.alert.severity not in {"HIGH", "CRITICAL"}:
-                continue
-            await service.handle_alert(enriched, message["correlation_id"])
+            trace_id = message.get("trace_id", "")
+            try:
+                enriched = EnrichedAlert.model_validate(message["payload"])
+                if enriched.alert.severity in {"HIGH", "CRITICAL"}:
+                    await service.handle_alert(enriched, message["correlation_id"])
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("ards failed to process message", extra={"trace_id": trace_id})
+                try:
+                    await publisher.publish_dlq(
+                        consumer.topic,
+                        message,
+                        str(exc),
+                        trace_id=trace_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception("ards failed to publish dlq event", extra={"trace_id": trace_id})
+            finally:
+                if not consumer.auto_commit:
+                    await consumer.commit()
     finally:
         db.close()
         await consumer.stop()

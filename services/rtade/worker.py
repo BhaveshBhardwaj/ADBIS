@@ -34,14 +34,30 @@ async def run() -> None:
     LOGGER.info("rtade worker started", extra={"trace_id": ""})
     try:
         async for message in consumer.messages():
-            entity_id = message["entity_id"]
-            profile_raw = await redis_client.get(f"profile:{entity_id}")
-            profile = None
-            if profile_raw:
-                import json
+            trace_id = message.get("trace_id", "")
+            try:
+                entity_id = message["entity_id"]
+                profile_raw = await redis_client.get(f"profile:{entity_id}")
+                profile = None
+                if profile_raw:
+                    import json
 
-                profile = json.loads(profile_raw)
-            await service.score_event(message["payload"], profile, message["correlation_id"])
+                    profile = json.loads(profile_raw)
+                await service.score_event(message["payload"], profile, message["correlation_id"])
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("rtade failed to process message", extra={"trace_id": trace_id})
+                try:
+                    await publisher.publish_dlq(
+                        consumer.topic,
+                        message,
+                        str(exc),
+                        trace_id=trace_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception("rtade failed to publish dlq event", extra={"trace_id": trace_id})
+            finally:
+                if not consumer.auto_commit:
+                    await consumer.commit()
     finally:
         await consumer.stop()
         await publisher.stop()

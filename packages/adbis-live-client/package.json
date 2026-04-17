@@ -1,0 +1,37 @@
+{
+  "name": "@bhaveshbhardwaj7/adbis-live-client",
+  "version": "0.4.1",
+  "description": "Plug-and-play JavaScript security SDK and embeddable live defense widget for ADBIS",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "unpkg": "index.js",
+  "jsdelivr": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "bin": {
+    "adbis-live": "cli.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "cli.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "adbis",
+    "security",
+    "realtime",
+    "website-security",
+    "threat-detection",
+    "cybersecurity",
+    "widget",
+    "client",
+    "hackathon"
+  ],
+  "license": "MIT"
+}

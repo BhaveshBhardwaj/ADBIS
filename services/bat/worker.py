@@ -21,12 +21,28 @@ async def run_consumer(service: BATService, topic: str, group_id: str) -> None:
     await consumer.start()
     try:
         async for message in consumer.messages():
-            await service.append(
-                event_type=message["event_type"],
-                correlation_id=message["correlation_id"],
-                payload=message["payload"],
-                entity_id=message["entity_id"],
-            )
+            trace_id = message.get("trace_id", "")
+            try:
+                await service.append(
+                    event_type=message["event_type"],
+                    correlation_id=message["correlation_id"],
+                    payload=message["payload"],
+                    entity_id=message["entity_id"],
+                )
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("bat failed to process message", extra={"trace_id": trace_id})
+                try:
+                    await service.publisher.publish_dlq(
+                        consumer.topic,
+                        message,
+                        str(exc),
+                        trace_id=trace_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception("bat failed to publish dlq event", extra={"trace_id": trace_id})
+            finally:
+                if not consumer.auto_commit:
+                    await consumer.commit()
     finally:
         await consumer.stop()
 
@@ -43,7 +59,9 @@ async def run() -> None:
     try:
         await asyncio.gather(
             run_consumer(service, Topics.ALERTS_GENERATED, f"{settings.kafka_group_prefix}-bat-alerts"),
+            run_consumer(service, Topics.ALERTS_ENRICHED, f"{settings.kafka_group_prefix}-bat-enriched"),
             run_consumer(service, Topics.RESPONSE_ACTIONS, f"{settings.kafka_group_prefix}-bat-response"),
+            run_consumer(service, Topics.DECEPTION_ENGAGEMENTS, f"{settings.kafka_group_prefix}-bat-deception"),
             run_consumer(service, Topics.MODEL_PROMOTIONS, f"{settings.kafka_group_prefix}-bat-model"),
         )
     finally:

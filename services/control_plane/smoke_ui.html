@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ADBIS Live Ops Console</title>
+    <style>
+      :root {
+        --bg-top: #f8efe2;
+        --bg-base: #f6f9ff;
+        --panel: #ffffff;
+        --ink: #152031;
+        --muted: #4d5f79;
+        --line: #d6dfed;
+        --accent: #0f7a6d;
+        --accent-2: #ff8f00;
+        --ok: #2d8a34;
+        --bad: #a83333;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 10% 8%, #ffe4b8 0, rgba(255, 228, 184, 0) 30%),
+          radial-gradient(circle at 92% 12%, #bfe6f0 0, rgba(191, 230, 240, 0) 32%),
+          linear-gradient(180deg, var(--bg-top) 0%, var(--bg-base) 55%);
+        font-family: "Space Grotesk", "IBM Plex Sans", "Segoe UI", sans-serif;
+      }
+      .shell {
+        width: min(1180px, 94%);
+        margin: 24px auto 36px;
+      }
+      .hero {
+        background: linear-gradient(120deg, #152031, #173b57 55%, #0f7a6d);
+        color: #f6fbff;
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow: 0 18px 40px rgba(17, 43, 69, 0.2);
+      }
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(28px, 5vw, 44px);
+        letter-spacing: 0.02em;
+      }
+      .hero p {
+        margin: 10px 0 0;
+        max-width: 780px;
+        color: #d8e8f6;
+      }
+      .panel-grid {
+        margin-top: 16px;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      }
+      .metric {
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 14px;
+        padding: 12px;
+      }
+      .metric .label {
+        font-size: 12px;
+        color: #c2d7ea;
+      }
+      .metric .value {
+        margin-top: 8px;
+        font-size: 28px;
+        font-weight: 700;
+      }
+      .layout {
+        margin-top: 18px;
+        display: grid;
+        gap: 14px;
+        grid-template-columns: 1fr;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 16px;
+      }
+      .panel h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+      .sub {
+        color: var(--muted);
+        margin-top: 6px;
+        margin-bottom: 14px;
+      }
+      .form-grid {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        padding: 10px;
+        font: inherit;
+      }
+      textarea {
+        min-height: 112px;
+        resize: vertical;
+      }
+      .actions {
+        margin-top: 14px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      button {
+        border: 0;
+        padding: 10px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 700;
+      }
+      .btn-main {
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn-alt {
+        background: #e7f0ff;
+        color: #163152;
+      }
+      .btn-warn {
+        background: var(--accent-2);
+        color: #2e1f00;
+      }
+      .status {
+        margin-top: 12px;
+        font-weight: 700;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .corr {
+        margin-top: 8px;
+        font-size: 13px;
+        color: #374a69;
+        word-break: break-all;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+        padding: 8px 6px;
+        font-size: 13px;
+      }
+      th {
+        font-size: 12px;
+        color: #5a6d8d;
+      }
+      pre {
+        margin: 0;
+        max-height: 340px;
+        overflow: auto;
+        padding: 12px;
+        border-radius: 12px;
+        background: #0f1726;
+        color: #d8f5ff;
+        font-size: 12px;
+      }
+      .io-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      }
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #edf4ff;
+        border: 1px solid #ccd9ef;
+        font-size: 12px;
+        color: #3b526f;
+      }
+      .inline-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .inline-check input[type="checkbox"] {
+        width: auto;
+      }
+      @media (max-width: 760px) {
+        .hero {
+          padding: 16px;
+        }
+        .panel {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <section class="hero">
+        <h1>ADBIS Live Ops Console</h1>
+        <p>
+          Run live data ingestion, inspect correlation evidence, and now execute mitigation, honeypot, and data
+          migration APIs from one browser console.
+        </p>
+        <div class="panel-grid">
+          <div class="metric"><div class="label">Alerts</div><div id="mAlerts" class="value">0</div></div>
+          <div class="metric"><div class="label">Enrichments</div><div id="mEnrich" class="value">0</div></div>
+          <div class="metric"><div class="label">Responses</div><div id="mResp" class="value">0</div></div>
+          <div class="metric"><div class="label">Audit Records</div><div id="mAudit" class="value">0</div></div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <section class="panel">
+          <h2>Live Source Demo</h2>
+          <div class="sub">Uses real external feed data and pushes events through the full backend pipeline.</div>
+          <div class="form-grid">
+            <div>
+              <label for="liveSource">Source</label>
+              <select id="liveSource">
+                <option value="github_events" selected>GitHub Public Events (real-time)</option>
+              </select>
+            </div>
+            <div>
+              <label for="liveCount">Max Events</label>
+              <input id="liveCount" type="number" min="5" max="200" value="25" />
+            </div>
+            <div>
+              <label for="watchCorrelation">Watch Correlation ID</label>
+              <input id="watchCorrelation" placeholder="Paste correlation id" />
+            </div>
+          </div>
+          <div class="actions">
+            <button id="healthBtn" class="btn-alt" type="button">Health</button>
+            <button id="runLiveBtn" class="btn-main" type="button">Run Real-Time Demo</button>
+            <button id="watchBtn" class="btn-warn" type="button">Watch Correlation</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Attack Lab</h2>
+          <div class="sub">
+            Run real-time attack scenarios (LOTL, SSRF metadata theft, exfiltration burst) and inspect detection,
+            response, and audit logs in one flow.
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="attackScenario">Scenario</label>
+              <select id="attackScenario">
+                <option value="lotl_powershell" selected>LOTL PowerShell Abuse</option>
+                <option value="ssrf_metadata_exfil">SSRF Metadata Exfiltration</option>
+                <option value="data_exfiltration_burst">Data Exfiltration Burst</option>
+                <option value="credential_stuffing">Credential Stuffing</option>
+              </select>
+            </div>
+            <div>
+              <label for="attackEntity">Entity ID</label>
+              <input id="attackEntity" value="bhavesh" />
+            </div>
+            <div>
+              <label for="attackEvents">Attack Events</label>
+              <input id="attackEvents" type="number" min="1" max="50" value="8" />
+            </div>
+            <div>
+              <label for="attackWatchSeconds">Watch Seconds</label>
+              <input id="attackWatchSeconds" type="number" min="1" max="20" value="4" />
+            </div>
+            <div>
+              <label>Options</label>
+              <div class="inline-check">
+                <input id="attackAutoResponse" type="checkbox" checked />
+                <span>Auto-enable response policy (high/critical + deception + exfil block)</span>
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="runAttackBtn" class="btn-main" type="button">Run Attack Scenario</button>
+            <button id="replayCurrentBtn" class="btn-alt" type="button">Replay Current Incident</button>
+            <button id="loadHighAlertsBtn" class="btn-warn" type="button">Load High/Critical Alerts</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Manual Event Ingest</h2>
+          <div class="sub">Optional: send your own event and verify it is processed with cookie, DNA, and behavior signals.</div>
+          <div class="form-grid">
+            <div><label for="source">Source</label><input id="source" value="auth-log" /></div>
+            <div><label for="userId">User ID</label><input id="userId" value="m.patel@corp.com" /></div>
+            <div><label for="ip">IP</label><input id="ip" value="185.72.100.45" /></div>
+            <div><label for="eventType">Event Type</label><input id="eventType" value="file_read" /></div>
+            <div><label for="resource">Resource</label><input id="resource" value="hr/salary_2026.xlsx" /></div>
+            <div>
+              <label for="sensitivity">Sensitivity</label>
+              <select id="sensitivity">
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high" selected>high</option>
+              </select>
+            </div>
+            <div><label for="accessCount">Access Count</label><input id="accessCount" type="number" value="120" min="1" /></div>
+            <div><label for="geo">Geo</label><input id="geo" value="Moscow, RU" /></div>
+            <div><label for="sessionCookieHash">Session Cookie Hash</label><input id="sessionCookieHash" value="cookie-ops-001" /></div>
+            <div><label for="deviceFingerprint">Device Fingerprint</label><input id="deviceFingerprint" value="device-ops-browser" /></div>
+            <div><label for="browserDna">Browser DNA</label><input id="browserDna" value="win11|chrome|en-US|1080p" /></div>
+            <div><label for="behaviorVelocity">Behavior Velocity</label><input id="behaviorVelocity" type="number" min="0" step="0.1" value="4.2" /></div>
+            <div><label for="behaviorAnomaly">Behavior Anomaly Score</label><input id="behaviorAnomaly" type="number" min="0" max="1" step="0.01" value="0.76" /></div>
+            <div><label for="failed2faAttempts">Failed 2FA Attempts</label><input id="failed2faAttempts" type="number" min="0" value="2" /></div>
+          </div>
+          <div class="actions">
+            <button id="ingestBtn" class="btn-main" type="button">Ingest Manual Event</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Secure Ops API</h2>
+          <div class="sub">Use admin-protected endpoints directly from this page.</div>
+          <div class="pill-row">
+            <span class="pill">Policy controls</span>
+            <span class="pill">Honeypot controls</span>
+            <span class="pill">Export and import</span>
+          </div>
+
+          <div class="form-grid" style="margin-top: 12px;">
+            <div>
+              <label for="bearerToken">Bearer Token (admin)</label>
+              <input id="bearerToken" placeholder="Paste JWT token" />
+            </div>
+            <div>
+              <label for="policyName">Policy Name</label>
+              <input id="policyName" value="Ops Strict Policy" />
+            </div>
+            <div>
+              <label for="policyId">Policy ID (for update)</label>
+              <input id="policyId" placeholder="Optional policy id" />
+            </div>
+            <div>
+              <label for="honeypotResource">Honeypot Resource Name</label>
+              <input id="honeypotResource" value="finance/decoy_payroll_2026.csv" />
+            </div>
+            <div>
+              <label for="lureId">Honeypot Lure ID</label>
+              <input id="lureId" placeholder="Paste lure id" />
+            </div>
+            <div>
+              <label for="exportType">Export Entity</label>
+              <select id="exportType">
+                <option value="alerts" selected>alerts</option>
+                <option value="audit_records">audit_records</option>
+                <option value="incident_labels">incident_labels</option>
+              </select>
+            </div>
+            <div>
+              <label for="importType">Import Entity</label>
+              <select id="importType">
+                <option value="alerts" selected>alerts</option>
+                <option value="audit_records">audit_records</option>
+                <option value="incident_labels">incident_labels</option>
+              </select>
+            </div>
+            <div>
+              <label for="migrationId">Migration ID</label>
+              <input id="migrationId" placeholder="Filled after import" />
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top: 8px;">
+            <div>
+              <label for="policyHighAuto">high_auto_response</label>
+              <select id="policyHighAuto">
+                <option value="false" selected>false</option>
+                <option value="true">true</option>
+              </select>
+            </div>
+            <div>
+              <label for="policyCriticalAuto">critical_auto_response</label>
+              <select id="policyCriticalAuto">
+                <option value="true" selected>true</option>
+                <option value="false">false</option>
+              </select>
+            </div>
+            <div>
+              <label for="policyExfil">exfiltration_block_enabled</label>
+              <select id="policyExfil">
+                <option value="true" selected>true</option>
+                <option value="false">false</option>
+              </select>
+            </div>
+            <div>
+              <label for="policyHoney">honeypot_engagement_enabled</label>
+              <select id="policyHoney">
+                <option value="true" selected>true</option>
+                <option value="false">false</option>
+              </select>
+            </div>
+            <div>
+              <label for="policyRedact">redact_export_payloads</label>
+              <select id="policyRedact">
+                <option value="true" selected>true</option>
+                <option value="false">false</option>
+              </select>
+            </div>
+            <div>
+              <label for="exportLimit">Export Limit</label>
+              <input id="exportLimit" type="number" min="1" max="5000" value="50" />
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top: 8px;">
+            <div>
+              <label for="importRecords">Import Records JSON Array</label>
+              <textarea id="importRecords">[
+  {
+    "alert_id": "manual-alert-001",
+    "entity_id": "user.demo@corp.com",
+    "risk_score": 86,
+    "severity": "high",
+    "features": {
+      "failed_logins": 9,
+      "geo_distance_km": 7300
+    }
+  }
+]</textarea>
+            </div>
+            <div>
+              <label for="fieldMapping">Field Mapping JSON Object (optional)</label>
+              <textarea id="fieldMapping">{
+  "user": "entity_id",
+  "score": "risk_score"
+}</textarea>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="autoTokenBtn" class="btn-main" type="button">Get Admin Token</button>
+            <button id="saveTokenBtn" class="btn-alt" type="button">Save Token</button>
+            <button id="createPolicyBtn" class="btn-main" type="button">Create Policy</button>
+            <button id="listPoliciesBtn" class="btn-alt" type="button">List Policies</button>
+            <button id="updatePolicyBtn" class="btn-alt" type="button">Update Policy</button>
+            <button id="createHoneypotBtn" class="btn-main" type="button">Create Honeypot</button>
+            <button id="listHoneypotsBtn" class="btn-alt" type="button">List Honeypots</button>
+            <button id="listEngagementsBtn" class="btn-alt" type="button">List Engagements</button>
+            <button id="exportBtn" class="btn-main" type="button">Export Data</button>
+            <button id="validateImportBtn" class="btn-warn" type="button">Validate Import</button>
+            <button id="runImportBtn" class="btn-main" type="button">Run Import</button>
+            <button id="importStatusBtn" class="btn-alt" type="button">Import Status</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Adaptive 2FA Challenge</h2>
+          <div class="sub">Create, inspect, and verify risk-based 2FA challenges using cookie and browser DNA checks.</div>
+          <div class="form-grid">
+            <div><label for="mfaEntity">Entity ID</label><input id="mfaEntity" value="m.patel@corp.com" /></div>
+            <div><label for="mfaReason">Reason</label><input id="mfaReason" value="risk_based_authentication" /></div>
+            <div><label for="mfaRisk">Risk Score</label><input id="mfaRisk" type="number" min="0" max="100" value="84" /></div>
+            <div><label for="mfaExpires">Expires In Seconds</label><input id="mfaExpires" type="number" min="60" max="1800" value="300" /></div>
+            <div><label for="mfaCookie">Cookie Hash</label><input id="mfaCookie" value="cookie-ops-001" /></div>
+            <div><label for="mfaDevice">Device Fingerprint</label><input id="mfaDevice" value="device-ops-browser" /></div>
+            <div><label for="mfaDna">Browser DNA</label><input id="mfaDna" value="win11|chrome|en-US|1080p" /></div>
+            <div><label for="mfaChallengeId">Challenge ID</label><input id="mfaChallengeId" placeholder="filled after challenge create" /></div>
+            <div><label for="mfaOtp">OTP Code</label><input id="mfaOtp" placeholder="use test OTP in dev" /></div>
+          </div>
+          <div class="actions">
+            <button id="mfaCreateBtn" class="btn-main" type="button">Create 2FA Challenge</button>
+            <button id="mfaStatusBtn" class="btn-alt" type="button">Get 2FA Status</button>
+            <button id="mfaVerifyBtn" class="btn-warn" type="button">Verify 2FA</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Pipeline Evidence</h2>
+          <div id="status" class="status"></div>
+          <div id="meta" class="corr"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Alert ID</th>
+                  <th>Entity</th>
+                  <th>Risk</th>
+                </tr>
+              </thead>
+              <tbody id="alertsTable"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Status</th>
+                  <th>Alert ID</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="responsesTable"></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Event Type</th>
+                  <th>Hash</th>
+                  <th>Prev Hash</th>
+                </tr>
+              </thead>
+              <tbody id="auditTable"></tbody>
+            </table>
+          </div>
+          <div class="io-grid">
+            <pre id="summaryOutput">Summary will appear here.</pre>
+            <pre id="apiOutput">API responses will appear here.</pre>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const statusNode = document.getElementById("status");
+      const metaNode = document.getElementById("meta");
+      const summaryNode = document.getElementById("summaryOutput");
+      const apiOutputNode = document.getElementById("apiOutput");
+      const alertsTable = document.getElementById("alertsTable");
+      const responsesTable = document.getElementById("responsesTable");
+      const auditTable = document.getElementById("auditTable");
+      const TOKEN_KEY = "adbis_smoke_ui_bearer";
+
+      function setStatus(text, ok) {
+        statusNode.textContent = text;
+        statusNode.className = "status " + (ok ? "ok" : "bad");
+      }
+
+      function setMetrics(summary) {
+        const counts = (summary && summary.counts) || {};
+        document.getElementById("mAlerts").textContent = String(counts.alerts || 0);
+        document.getElementById("mEnrich").textContent = String(counts.enrichments || 0);
+        document.getElementById("mResp").textContent = String(counts.responses || 0);
+        document.getElementById("mAudit").textContent = String(counts.audit_records || 0);
+      }
+
+      function renderAlerts(items) {
+        alertsTable.innerHTML = "";
+        if (!Array.isArray(items) || items.length === 0) {
+          alertsTable.innerHTML = '<tr><td colspan="4">No alerts yet.</td></tr>';
+          return;
+        }
+        for (const alert of items) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${alert.severity || "-"}</td><td>${alert.alert_id || "-"}</td><td>${alert.entity_id || "-"}</td><td>${alert.risk_score || "-"}</td>`;
+          alertsTable.appendChild(tr);
+        }
+      }
+
+      function renderResponses(items) {
+        responsesTable.innerHTML = "";
+        if (!Array.isArray(items) || items.length === 0) {
+          responsesTable.innerHTML = '<tr><td colspan="4">No automated responses yet.</td></tr>';
+          return;
+        }
+        for (const action of items) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${action.action_type || "-"}</td><td>${action.status || "-"}</td><td>${action.alert_id || "-"}</td><td>${action.detail || "-"}</td>`;
+          responsesTable.appendChild(tr);
+        }
+      }
+
+      function renderAudit(items) {
+        auditTable.innerHTML = "";
+        if (!Array.isArray(items) || items.length === 0) {
+          auditTable.innerHTML = '<tr><td colspan="4">No audit records yet.</td></tr>';
+          return;
+        }
+        for (const record of items.slice(0, 60)) {
+          const ts = record.created_at || "-";
+          const recordHash = (record.record_hash || "-").slice(0, 18);
+          const prevHash = (record.prev_hash || "-").slice(0, 18);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${ts}</td><td>${record.event_type || "-"}</td><td>${recordHash}</td><td>${prevHash}</td>`;
+          auditTable.appendChild(tr);
+        }
+      }
+
+      function setCorrelation(correlationId) {
+        document.getElementById("watchCorrelation").value = correlationId;
+        metaNode.textContent = "Correlation ID: " + correlationId;
+      }
+
+      function showSummary(summary) {
+        setMetrics(summary);
+        renderAlerts(summary.alerts || []);
+        renderResponses(summary.responses || []);
+        renderAudit(summary.audit || []);
+        summaryNode.textContent = JSON.stringify(summary, null, 2);
+      }
+
+      function showApiOutput(value) {
+        apiOutputNode.textContent = JSON.stringify(value, null, 2);
+      }
+
+      function boolFromSelect(id) {
+        return document.getElementById(id).value === "true";
+      }
+
+      function readToken() {
+        return document.getElementById("bearerToken").value.trim();
+      }
+
+      async function fetchAndStoreDemoToken(showStatus = true) {
+        const response = await fetch("/demo/admin/token", { method: "POST" });
+        const raw = await response.text();
+        let data;
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          data = { raw };
+        }
+
+        if (!response.ok || !data.access_token) {
+          const detail = data.detail || data.error || "unable to fetch admin token";
+          throw new Error(String(detail));
+        }
+
+        document.getElementById("bearerToken").value = data.access_token;
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+
+        if (showStatus) {
+          const expiresIn = data.expires_in ? `expires in ${data.expires_in}s` : "token received";
+          setStatus("Admin token fetched and saved (" + expiresIn + ")", true);
+          showApiOutput({ token_type: data.token_type, expires_in: data.expires_in, realm: data.realm });
+        }
+        return data.access_token;
+      }
+
+      function parseJsonArea(id, fallback) {
+        const raw = document.getElementById(id).value.trim();
+        if (!raw) {
+          return fallback;
+        }
+        return JSON.parse(raw);
+      }
+
+      async function callApi(path, options = {}, needsAuth = false) {
+        const headers = { ...(options.headers || {}) };
+        if (!headers["Content-Type"] && options.body !== undefined) {
+          headers["Content-Type"] = "application/json";
+        }
+        if (needsAuth) {
+          let token = readToken();
+          if (!token) {
+            token = await fetchAndStoreDemoToken(false);
+          }
+          headers.Authorization = "Bearer " + token;
+        }
+
+        const response = await fetch(path, { ...options, headers });
+        const raw = await response.text();
+        let data;
+        try {
+          data = raw ? JSON.parse(raw) : { status: "ok" };
+        } catch {
+          data = { raw };
+        }
+
+        if (!response.ok) {
+          throw new Error(JSON.stringify(data));
+        }
+        return data;
+      }
+
+      function manualPayload() {
+        return {
+          source: document.getElementById("source").value,
+          user_id: document.getElementById("userId").value,
+          ip: document.getElementById("ip").value,
+          user_agent: "Mozilla/5.0",
+          event_type: document.getElementById("eventType").value,
+          resource: document.getElementById("resource").value,
+          sensitivity: document.getElementById("sensitivity").value,
+          access_count: Number(document.getElementById("accessCount").value),
+          timestamp: new Date().toISOString(),
+          geo: document.getElementById("geo").value,
+          session_cookie_hash: document.getElementById("sessionCookieHash").value,
+          device_fingerprint: document.getElementById("deviceFingerprint").value,
+          browser_dna: document.getElementById("browserDna").value,
+          behavior_velocity: Number(document.getElementById("behaviorVelocity").value),
+          behavior_anomaly_score: Number(document.getElementById("behaviorAnomaly").value),
+          failed_2fa_attempts: Number(document.getElementById("failed2faAttempts").value),
+        };
+      }
+
+      async function pollCorrelation(correlationId, attempts = 20) {
+        for (let i = 0; i < attempts; i += 1) {
+          const summary = await callApi("/demo/correlation/" + encodeURIComponent(correlationId));
+          const counts = summary.counts || {};
+          if ((counts.alerts || 0) > 0 || (counts.audit_records || 0) > 0 || i === attempts - 1) {
+            return summary;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 900));
+        }
+        return { correlation_id: correlationId, note: "No pipeline activity yet" };
+      }
+
+      document.getElementById("healthBtn").addEventListener("click", async () => {
+        try {
+          setStatus("Checking service health...", true);
+          const data = await callApi("/health");
+          setStatus("Service is healthy", true);
+          metaNode.textContent = "";
+          summaryNode.textContent = JSON.stringify(data, null, 2);
+        } catch (error) {
+          setStatus("Health request failed", false);
+          summaryNode.textContent = JSON.stringify({ error: String(error) }, null, 2);
+        }
+      });
+
+      document.getElementById("runLiveBtn").addEventListener("click", async () => {
+        try {
+          setStatus("Running real-time live source demo...", true);
+          const source = document.getElementById("liveSource").value;
+          const maxEvents = Number(document.getElementById("liveCount").value);
+          const data = await callApi("/demo/realtime/run", {
+            method: "POST",
+            body: JSON.stringify({ source, max_events: maxEvents }),
+          });
+          const correlationId = data.correlation_id;
+          setCorrelation(correlationId);
+          const summary = await pollCorrelation(correlationId, 30);
+          setStatus("Live source demo completed", true);
+          showSummary(summary);
+        } catch (error) {
+          setStatus("Live source demo failed", false);
+          summaryNode.textContent = JSON.stringify({ error: String(error) }, null, 2);
+        }
+      });
+
+      document.getElementById("watchBtn").addEventListener("click", async () => {
+        const correlationId = document.getElementById("watchCorrelation").value.trim();
+        if (!correlationId) {
+          setStatus("Enter a correlation ID first", false);
+          return;
+        }
+        try {
+          setStatus("Watching correlation...", true);
+          setCorrelation(correlationId);
+          const summary = await pollCorrelation(correlationId, 20);
+          setStatus("Correlation loaded", true);
+          showSummary(summary);
+        } catch (error) {
+          setStatus("Failed to load correlation", false);
+          summaryNode.textContent = JSON.stringify({ error: String(error) }, null, 2);
+        }
+      });
+
+      document.getElementById("ingestBtn").addEventListener("click", async () => {
+        try {
+          setStatus("Submitting manual telemetry event...", true);
+          const ingest = await callApi("/telemetry/ingest", {
+            method: "POST",
+            body: JSON.stringify(manualPayload()),
+          });
+
+          const correlationId = ingest.correlation_id;
+          setCorrelation(correlationId);
+          const summary = await pollCorrelation(correlationId, 24);
+          setStatus("Manual ingest accepted and processed", true);
+          showSummary(summary);
+        } catch (error) {
+          setStatus("Manual ingest failed", false);
+          summaryNode.textContent = JSON.stringify({ error: String(error) }, null, 2);
+        }
+      });
+
+      document.getElementById("autoTokenBtn").addEventListener("click", async () => {
+        try {
+          await fetchAndStoreDemoToken(true);
+        } catch (error) {
+          setStatus("Auto token fetch failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("saveTokenBtn").addEventListener("click", () => {
+        const token = readToken();
+        if (!token) {
+          setStatus("Paste token before saving", false);
+          return;
+        }
+        localStorage.setItem(TOKEN_KEY, token);
+        setStatus("Token saved in browser storage", true);
+      });
+
+      document.getElementById("mfaCreateBtn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            entity_id: document.getElementById("mfaEntity").value.trim(),
+            reason: document.getElementById("mfaReason").value.trim() || "risk_based_authentication",
+            risk_score: Number(document.getElementById("mfaRisk").value),
+            expires_in_seconds: Number(document.getElementById("mfaExpires").value),
+            cookie_hash: document.getElementById("mfaCookie").value.trim() || null,
+            device_fingerprint: document.getElementById("mfaDevice").value.trim() || null,
+            browser_dna: document.getElementById("mfaDna").value.trim() || null,
+          };
+          const data = await callApi("/auth/2fa/challenge", { method: "POST", body: JSON.stringify(payload) }, true);
+          setStatus("2FA challenge created", true);
+          document.getElementById("mfaChallengeId").value = data.challenge_id || "";
+          if (data.test_otp_code) {
+            document.getElementById("mfaOtp").value = data.test_otp_code;
+          }
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("2FA challenge create failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("mfaStatusBtn").addEventListener("click", async () => {
+        const challengeId = document.getElementById("mfaChallengeId").value.trim();
+        if (!challengeId) {
+          setStatus("Enter challenge ID first", false);
+          return;
+        }
+        try {
+          const data = await callApi("/auth/2fa/challenge/" + encodeURIComponent(challengeId), {}, true);
+          setStatus("2FA status loaded", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("2FA status failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("mfaVerifyBtn").addEventListener("click", async () => {
+        const challengeId = document.getElementById("mfaChallengeId").value.trim();
+        const otpCode = document.getElementById("mfaOtp").value.trim();
+        if (!challengeId || !otpCode) {
+          setStatus("Challenge ID and OTP are required", false);
+          return;
+        }
+        try {
+          const payload = {
+            challenge_id: challengeId,
+            otp_code: otpCode,
+            cookie_hash: document.getElementById("mfaCookie").value.trim() || null,
+            device_fingerprint: document.getElementById("mfaDevice").value.trim() || null,
+            browser_dna: document.getElementById("mfaDna").value.trim() || null,
+          };
+          const data = await callApi("/auth/2fa/verify", { method: "POST", body: JSON.stringify(payload) });
+          setStatus(data.verified ? "2FA verified" : "2FA verification blocked", Boolean(data.verified));
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("2FA verification failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("createPolicyBtn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            name: document.getElementById("policyName").value.trim() || "Ops Strict Policy",
+            high_auto_response: boolFromSelect("policyHighAuto"),
+            critical_auto_response: boolFromSelect("policyCriticalAuto"),
+            exfiltration_block_enabled: boolFromSelect("policyExfil"),
+            honeypot_engagement_enabled: boolFromSelect("policyHoney"),
+            redact_export_payloads: boolFromSelect("policyRedact"),
+          };
+          const data = await callApi("/policies", { method: "POST", body: JSON.stringify(payload) }, true);
+          setStatus("Policy created", true);
+          if (data.id) {
+            document.getElementById("policyId").value = data.id;
+          }
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Create policy failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("listPoliciesBtn").addEventListener("click", async () => {
+        try {
+          const data = await callApi("/policies", {}, true);
+          setStatus("Policies loaded", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("List policies failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("updatePolicyBtn").addEventListener("click", async () => {
+        const policyId = document.getElementById("policyId").value.trim();
+        if (!policyId) {
+          setStatus("Enter Policy ID first", false);
+          return;
+        }
+        try {
+          const payload = {
+            high_auto_response: boolFromSelect("policyHighAuto"),
+            critical_auto_response: boolFromSelect("policyCriticalAuto"),
+            exfiltration_block_enabled: boolFromSelect("policyExfil"),
+            honeypot_engagement_enabled: boolFromSelect("policyHoney"),
+            redact_export_payloads: boolFromSelect("policyRedact"),
+          };
+          const data = await callApi(
+            "/policies/" + encodeURIComponent(policyId),
+            { method: "PUT", body: JSON.stringify(payload) },
+            true,
+          );
+          setStatus("Policy updated", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Update policy failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("createHoneypotBtn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            lure_type: "decoy_file_resource",
+            resource_name: document.getElementById("honeypotResource").value.trim(),
+            trigger_contains: "salary",
+            enabled: true,
+          };
+          const data = await callApi("/honeypots", { method: "POST", body: JSON.stringify(payload) }, true);
+          setStatus("Honeypot lure created", true);
+          if (data.id) {
+            document.getElementById("lureId").value = data.id;
+          }
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Create honeypot failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("listHoneypotsBtn").addEventListener("click", async () => {
+        try {
+          const data = await callApi("/honeypots", {}, true);
+          setStatus("Honeypots loaded", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("List honeypots failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("listEngagementsBtn").addEventListener("click", async () => {
+        const lureId = document.getElementById("lureId").value.trim();
+        if (!lureId) {
+          setStatus("Enter Lure ID first", false);
+          return;
+        }
+        try {
+          const data = await callApi("/honeypots/" + encodeURIComponent(lureId) + "/engagements", {}, true);
+          setStatus("Engagements loaded", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("List engagements failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("exportBtn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            entity_type: document.getElementById("exportType").value,
+            limit: Number(document.getElementById("exportLimit").value),
+          };
+          const data = await callApi("/data/export", { method: "POST", body: JSON.stringify(payload) }, true);
+          setStatus("Export completed", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Export failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("validateImportBtn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            entity_type: document.getElementById("importType").value,
+            records: parseJsonArea("importRecords", []),
+            validation_strict: true,
+            skip_errors: false,
+            field_mapping: parseJsonArea("fieldMapping", null),
+          };
+          const data = await callApi(
+            "/data/import/validate",
+            { method: "POST", body: JSON.stringify(payload) },
+            true,
+          );
+          setStatus("Import validation completed", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Import validation failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("runImportBtn").addEventListener("click", async () => {
+        try {
+          const payload = {
+            entity_type: document.getElementById("importType").value,
+            records: parseJsonArea("importRecords", []),
+            validation_strict: true,
+            skip_errors: false,
+            field_mapping: parseJsonArea("fieldMapping", null),
+          };
+          const data = await callApi("/data/import", { method: "POST", body: JSON.stringify(payload) }, true);
+          if (data.migration_id) {
+            document.getElementById("migrationId").value = data.migration_id;
+          }
+          setStatus("Import request processed", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Import failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("importStatusBtn").addEventListener("click", async () => {
+        const migrationId = document.getElementById("migrationId").value.trim();
+        if (!migrationId) {
+          setStatus("Enter Migration ID first", false);
+          return;
+        }
+        try {
+          const data = await callApi("/data/import/status/" + encodeURIComponent(migrationId), {}, true);
+          setStatus("Import status loaded", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Import status failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("runAttackBtn").addEventListener("click", async () => {
+        try {
+          setStatus("Running attack-lab scenario...", true);
+          const payload = {
+            scenario: document.getElementById("attackScenario").value,
+            entity_id: document.getElementById("attackEntity").value.trim() || "red-team@corp.local",
+            max_events: Number(document.getElementById("attackEvents").value),
+            auto_response_policy: document.getElementById("attackAutoResponse").checked,
+            watch_seconds: Number(document.getElementById("attackWatchSeconds").value),
+          };
+          const data = await callApi("/demo/attack/run", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          setCorrelation(data.correlation_id);
+          setStatus("Attack scenario executed", true);
+          showSummary(data.summary || {});
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Attack scenario failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("replayCurrentBtn").addEventListener("click", async () => {
+        const incidentId = document.getElementById("watchCorrelation").value.trim();
+        if (!incidentId) {
+          setStatus("Enter or run a correlation first", false);
+          return;
+        }
+        try {
+          const data = await callApi("/replay/" + encodeURIComponent(incidentId), {}, true);
+          setStatus("Incident replay loaded", true);
+          showApiOutput(data);
+        } catch (error) {
+          setStatus("Incident replay failed", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      document.getElementById("loadHighAlertsBtn").addEventListener("click", async () => {
+        try {
+          const [high, critical] = await Promise.all([
+            callApi("/alerts?severity=HIGH&limit=25", {}, true),
+            callApi("/alerts?severity=CRITICAL&limit=25", {}, true),
+          ]);
+          const merged = [...(critical.items || []), ...(high.items || [])];
+          setStatus("Loaded high/critical alert stream", true);
+          renderAlerts(merged);
+          showApiOutput({ high_count: (high.items || []).length, critical_count: (critical.items || []).length });
+        } catch (error) {
+          setStatus("Failed to load high/critical alerts", false);
+          showApiOutput({ error: String(error) });
+        }
+      });
+
+      window.addEventListener("load", () => {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) {
+          document.getElementById("bearerToken").value = token;
+        }
+      });
+    </script>
+  </body>
+</html>

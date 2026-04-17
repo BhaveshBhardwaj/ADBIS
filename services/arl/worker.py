@@ -30,10 +30,25 @@ async def run() -> None:
     LOGGER.info("arl worker started", extra={"trace_id": ""})
     try:
         async for message in consumer.messages():
-            alert = Alert.model_validate(message["payload"])
-            if alert.risk_score < 60:
-                continue
-            await service.enrich_alert(alert, message["correlation_id"])
+            trace_id = message.get("trace_id", "")
+            try:
+                alert = Alert.model_validate(message["payload"])
+                if alert.risk_score >= 60:
+                    await service.enrich_alert(alert, message["correlation_id"])
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("arl failed to process message", extra={"trace_id": trace_id})
+                try:
+                    await publisher.publish_dlq(
+                        consumer.topic,
+                        message,
+                        str(exc),
+                        trace_id=trace_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception("arl failed to publish dlq event", extra={"trace_id": trace_id})
+            finally:
+                if not consumer.auto_commit:
+                    await consumer.commit()
     finally:
         await consumer.stop()
         await publisher.stop()
