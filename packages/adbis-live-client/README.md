@@ -4,12 +4,48 @@ Plug-and-play website security SDK and embeddable live defense widget for ADBIS.
 
 This package is designed for real backend connectivity, not a frontend-only mock. It sends telemetry to your control-plane, polls real alerts, runs attack-lab scenarios, and renders live pipeline evidence.
 
-New in v0.4.0:
+New in v0.6.3 (feature-visible UX release):
 
-- Risk-based 2FA challenge APIs (create, status, verify)
-- Cookie-based session fingerprinting and browser DNA enrichment
-- Behavioral velocity and anomaly scoring signals in auto-captured telemetry
-- Breach-specific event stream (`breach` event) for real-time data breach escalation
+- Honeypot detection is enabled by default for broader user visibility
+- Redesigned defense console with stronger visual hierarchy and improved readability
+- Dedicated feature buttons (Honeypot Trigger, AI Spike Test, Evidence Packet, Flush Queue, Inspect Sinks)
+- New explicit Honeypot Signals panel and metric card to surface feature activity in real time
+
+New in v0.6.2 (stability and operability patch):
+
+- Runtime analysis loop optimizations for lower overhead under frequent event capture
+- CLI reliability hardening (`--key=value` parsing and safer JSON input validation)
+- Configurable correlation watch controls for run/attack/telemetry flows
+
+New in v0.6.1 (widget visibility update):
+
+- New visible widget panels: Autonomous Actions, AI Model Signals, and Integration Health
+- Versioned widget title/toggle labels so UI changes are immediately obvious
+- Real-time response timeline rendering beyond log-only visibility
+- CLI parser reliability improvements (`--key value` and `--key=value` supported)
+- CLI watch controls for run/attack/telemetry (`--watch-attempts`, `--watch-interval-ms`)
+
+New in v0.6.0 (autonomous defense release):
+
+- Strict production posture by default with explicit local-only demo opt-in
+- Autonomous mitigation engine for high/critical threats (default action: block source IP)
+- Per-site adaptive baseline scoring with transparent model components and confidence breakdown
+- Browser honeypot signals (trap fields + decoy path interaction detection)
+- HTTP gateway sink dispatch for Kafka/Loki/Prometheus-compatible pipelines
+- Widget response timeline logs and integration sink health visibility
+
+New in v0.5.0 (credibility release):
+
+- Explicit mode tagging on SDK telemetry and alerts: `observed` or `synthetic`
+- Demo watermark propagation in threat objects and widget rendering
+- Strict production demo gating (`strictProductionMode`) with optional signed debug headers
+- Evidence-based local alert payloads: `confidence_score`, `evidence`, `reason_codes`, `top_signals`
+- Noise reduction via `dedup_key` and suppression window (`suppressionWindowMs`)
+- Structured rationale fields: `baseline_delta`, `entity_risk_history`, `first_seen`, `last_seen`, `frequency`
+- Privacy hardening with configurable redaction policy and privacy tiers
+- Telemetry quality controls: adaptive sampling, offline retry queue, dropped/backpressure counters
+- Incident timeline and replayable evidence packets from the SDK
+- Contract artifacts export: `ADBIS_CONTRACT_SCHEMAS`, `ADBIS_TEST_FIXTURES`
 
 ## Install
 
@@ -32,13 +68,71 @@ const adbis = new ADBISClient({
   baseUrl: "https://your-adbis-control-plane.example.com",
   authToken: "YOUR_OPERATOR_TOKEN", // required in production for /alerts polling
   entityId: "site-owner@example.com",
+  siteId: "personal-site-prod",
   source: "my-personal-site",
   autoCapture: true,
-  autoAcquireToken: true, // dev/test helper for /demo/admin/token
+  autoAcquireToken: false,
+  productionMode: {
+    enabled: true,
+    allowDemoEndpoints: false, // explicit local opt-in only when you turn this on
+    localOnlyDemoOptIn: true,
+  },
+  mode: "observed",
+  suppressionWindowMs: 120000,
+  autonomousResponse: {
+    enabled: true,
+    severityLevels: ["HIGH", "CRITICAL"],
+    cooldownMs: 120000,
+    actions: {
+      blockIp: true,
+      revokeToken: false,
+      stepUpAuth: false,
+    },
+    mitigation: {
+      blockIpEndpoints: [
+        "https://your-adbis-control-plane.example.com/mitigation/block-ip",
+        "https://your-adbis-control-plane.example.com/response/block-ip"
+      ],
+      requestTimeoutMs: 3500,
+      retryAttempts: 1,
+    },
+  },
+  integrationSinks: {
+    enabled: true,
+    retryAttempts: 1,
+    timeoutMs: 3000,
+    sinks: [
+      {
+        name: "kafka-http-gateway",
+        type: "kafka",
+        endpoint: "https://telemetry-gateway.example.com/kafka/events",
+        channels: ["telemetry", "threat", "response"],
+      },
+      {
+        name: "prometheus-push-gateway",
+        type: "prometheus",
+        endpoint: "https://metrics-gateway.example.com/adbis/push",
+        channels: ["telemetry", "response"],
+      },
+    ],
+  },
+  honeypot: {
+    enabled: true,
+    trapFieldSelectors: ["input[name='website']", "input[data-adbis-honeypot='true']"],
+    decoyPaths: ["/admin-backup", "/internal/finance/export"],
+  },
+  privacyTier: "balanced",
+  redaction: {
+    stripQueryParams: true,
+    stripSecretTokens: true,
+  },
+  autoThreatAnalysis: true,
+  autoCollectNetwork: true,
+  autoCollectPerformance: true,
 });
 
 adbis.on("threat", (event) => {
-  console.log(`[${event.severity}] ${event.alert_id} risk=${event.risk_score}`);
+  console.log(`[${event.severity}] ${event.alert_id} risk=${event.risk_score} confidence=${event.confidence_score}`);
   if (event.risk_score > 80) {
     // Your custom escalation hook.
     console.warn("High risk event detected", event);
@@ -49,13 +143,21 @@ adbis.on("breach", (event) => {
   console.error("REAL-TIME DATA BREACH SIGNAL", event);
 });
 
+adbis.on("response", (result) => {
+  console.log("Autonomous action", result.status, result.action_type, result.target_ip || "n/a");
+});
+
+adbis.on("integration:status", (status) => {
+  console.log("Integration sinks", status);
+});
+
 adbis.on("error", (error) => {
   console.error("ADBIS client error", error);
 });
 
 await adbis.connect();
 
-// Track custom app events (optional)
+// Optional custom app events (SDK runs fully automated even without this)
 adbis.track({
   event_type: "admin_login",
   resource: "/admin/login",
@@ -66,7 +168,80 @@ adbis.track({
   behavior_velocity: 4.1,
   behavior_anomaly_score: 0.78,
 });
+
+const timeline = adbis.getIncidentTimeline();
+const packet = adbis.buildEvidencePacket();
+console.log(timeline, packet);
 ```
+
+## Credibility Features (v0.5.0)
+
+- `mode` field on each telemetry event (`observed` / `synthetic`)
+- `demo_watermark` on synthetic alerts
+- `confidence_score`, `reason_codes`, `top_signals`, `evidence`
+- `dedup_key`, `suppression_window_ms`, `first_seen`, `last_seen`, `frequency`
+- `baseline_delta`, `entity_risk_history`, `technique_tags`
+- `getIncidentTimeline(correlationId?)` and `buildEvidencePacket(alertOrId?)`
+- `getBackpressureMetrics()` for dropped/sampled/queued telemetry tracking
+
+Contract exports:
+
+```js
+import { ADBIS_CONTRACT_SCHEMAS, ADBIS_TEST_FIXTURES } from "@bhaveshbhardwaj7/adbis-live-client";
+```
+
+## Autonomous Defense Features (v0.6.0)
+
+- High/critical threat events automatically evaluate mitigation policy.
+- Default autonomous action is source IP block using configured endpoint fallback list.
+- Response actions are deduplicated and cooled down (`cooldownMs`, `dedupWindowMs`) to prevent over-triggering.
+- Every action attempt emits `response` and is written into timeline/evidence packets.
+
+## No-Demo Production Posture (default)
+
+- Demo endpoints are blocked by default.
+- To use demos intentionally, set explicit local opt-in:
+
+```js
+const adbis = new ADBISClient({
+  baseUrl: "http://localhost:8000",
+  productionMode: {
+    enabled: true,
+    allowDemoEndpoints: true,
+    localOnlyDemoOptIn: true,
+  },
+});
+```
+
+If you keep strict mode on and do not opt in, widget demo buttons are disabled and demo API calls fail closed.
+
+## HTTP Integration Sinks
+
+The SDK can forward telemetry, threats, and response actions to HTTP gateways backing Kafka/Loki/Prometheus pipelines.
+
+- `integrationSinks.enabled`: enable sink fan-out
+- `integrationSinks.sinks[].channels`: choose `telemetry`, `threat`, and/or `response`
+- `integrationSinks.sinks[].retryAttempts` and `timeoutMs`: per-sink reliability controls
+
+Use `client.getIntegrationHealth()` to inspect sink success/failure counters at runtime.
+
+## Honeypot Signal Capture
+
+- Trap fields in forms are detected and marked as `honeypot_trap_triggered`.
+- Decoy path access via browser fetch is tagged as `honeypot_decoy_access`.
+- Honeypot hits are scored as high-confidence risk signals and included in reason codes/evidence.
+
+## Zero-manual automatic mode
+
+No manual ingest calls are required. As soon as `connect()` runs, the SDK automatically:
+
+- captures browser host telemetry continuously,
+- performs local real-time risk analysis,
+- emits `analysis`, `threat`, and `breach` events,
+- ships telemetry to backend `/telemetry/batch`,
+- polls backend `/alerts` for server-side detections.
+
+This gives automatic threat visibility on the website without manual event wiring.
 
 ### What autoCapture tracks by default
 
@@ -74,6 +249,11 @@ adbis.track({
 - Form submits
 - JavaScript runtime errors
 - Unhandled promise rejections
+- online/offline transitions
+- page visibility changes
+- automatic host snapshots (memory/visibility/connectivity)
+- network request failures and exceptions
+- performance anomalies (slow resource/long tasks)
 
 These are shipped to `/telemetry/batch` on your ADBIS control-plane.
 
@@ -166,6 +346,8 @@ adbis-live status
 adbis-live run --source github_events --max-events 30 --watch
 adbis-live attack --scenario lotl_powershell --entity-id user@site --max-events 10 --watch
 adbis-live summary <correlation-id>
+# tune watch behavior when waiting for correlation audit activity
+adbis-live run --source github_events --watch --watch-attempts 40 --watch-interval-ms 750
 ```
 
 ## CLI Feature Map (frontend and website parity)
@@ -194,7 +376,9 @@ adbis-live telemetry \
   --behavior-velocity 5.2 \
   --behavior-score 0.86 \
   --failed-2fa 2 \
-  --watch
+  --watch \
+  --watch-attempts 30 \
+  --watch-interval-ms 800
 ```
 
 Alerts and breach review:

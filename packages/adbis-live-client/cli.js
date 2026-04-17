@@ -22,7 +22,15 @@ function parseArgs(argv) {
       positional.push(token);
       continue;
     }
-    const key = token.slice(2);
+    const keyValue = token.slice(2);
+    const equalIndex = keyValue.indexOf("=");
+    if (equalIndex > -1) {
+      const key = keyValue.slice(0, equalIndex);
+      const value = keyValue.slice(equalIndex + 1);
+      flags[key] = value;
+      continue;
+    }
+    const key = keyValue;
     if (!next || next.startsWith("--")) {
       flags[key] = true;
       continue;
@@ -39,10 +47,10 @@ function help() {
 
 Commands:
   adbis-live status [--base-url URL]
-  adbis-live run [--base-url URL] [--source github_events] [--max-events 25] [--watch]
-  adbis-live attack [--base-url URL] [--scenario lotl_powershell] [--entity-id user@site] [--max-events 8] [--watch-seconds 4] [--watch]
+  adbis-live run [--base-url URL] [--source github_events] [--max-events 25] [--watch] [--watch-attempts 20] [--watch-interval-ms 1000]
+  adbis-live attack [--base-url URL] [--scenario lotl_powershell] [--entity-id user@site] [--max-events 8] [--watch-seconds 4] [--watch] [--watch-attempts 20] [--watch-interval-ms 1000]
   adbis-live summary <correlation-id> [--base-url URL]
-  adbis-live telemetry [--base-url URL] [--event-type file_read] [--resource path] [--sensitivity high] [--access-count 120] [--watch]
+  adbis-live telemetry [--base-url URL] [--event-type file_read] [--resource path] [--sensitivity high] [--access-count 120] [--watch] [--watch-attempts 20] [--watch-interval-ms 1000]
   adbis-live alerts [--base-url URL] [--token JWT] [--severity HIGH] [--limit 30] [--entity-id user@site]
   adbis-live replay <incident-id> [--base-url URL] [--token JWT]
   adbis-live policy-list [--base-url URL] [--token JWT]
@@ -58,6 +66,8 @@ Commands:
   adbis-live mfa-challenge [--base-url URL] [--token JWT] --entity-id user@site [--risk-score 80]
   adbis-live mfa-status <challenge-id> [--base-url URL] [--token JWT]
   adbis-live mfa-verify --challenge-id <id> --otp <code> [--base-url URL] [--cookie-hash HASH] [--browser-dna DNA] [--device-fingerprint FP]
+
+Flags support both forms: --key value and --key=value
 `);
 }
 
@@ -127,15 +137,32 @@ async function callApi(base, path, options = {}, token = "") {
   return parseJsonResponse(response);
 }
 
-async function watchCorrelation(correlationId, baseUrl) {
-  for (let i = 0; i < 20; i += 1) {
+async function watchCorrelation(correlationId, baseUrl, flags = {}) {
+  const attempts = Math.max(1, asNumber(flags["watch-attempts"], 20));
+  const intervalMs = Math.max(100, asNumber(flags["watch-interval-ms"], 1000));
+  for (let i = 0; i < attempts; i += 1) {
     const summary = await getCorrelationSummary(correlationId, baseUrl);
     const counts = summary.counts || {};
-    if ((counts.audit_records || 0) > 0 || i === 19) {
+    if ((counts.audit_records || 0) > 0 || i === attempts - 1) {
       console.log(JSON.stringify(summary, null, 2));
       return;
     }
-    await sleep(1000);
+    await sleep(intervalMs);
+  }
+}
+
+function parseRecordsJson(rawValue) {
+  if (!rawValue) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(String(rawValue));
+    if (!Array.isArray(parsed)) {
+      throw new Error("records-json must be a JSON array");
+    }
+    return parsed;
+  } catch (error) {
+    throw new Error(`Invalid --records-json payload: ${error.message || error}`);
   }
 }
 
@@ -163,7 +190,7 @@ async function main() {
     });
     console.log(JSON.stringify(result, null, 2));
     if (flags.watch && result.correlation_id) {
-      await watchCorrelation(result.correlation_id, base);
+      await watchCorrelation(result.correlation_id, base, flags);
     }
     return;
   }
@@ -179,7 +206,7 @@ async function main() {
     });
     console.log(JSON.stringify(result, null, 2));
     if (flags.watch && result.correlation_id) {
-      await watchCorrelation(result.correlation_id, base);
+      await watchCorrelation(result.correlation_id, base, flags);
     }
     return;
   }
@@ -219,7 +246,7 @@ async function main() {
     });
     console.log(JSON.stringify(ingest, null, 2));
     if (flags.watch && ingest.correlation_id) {
-      await watchCorrelation(ingest.correlation_id, base);
+      await watchCorrelation(ingest.correlation_id, base, flags);
     }
     return;
   }
@@ -341,7 +368,7 @@ async function main() {
 
   if (args.command === "import-validate" || args.command === "import-run") {
     const token = await resolveToken(flags, base);
-    const records = flags["records-json"] ? JSON.parse(String(flags["records-json"])) : [];
+    const records = parseRecordsJson(flags["records-json"]);
     const payload = {
       entity_type: String(flags.entity || "alerts"),
       records,
@@ -366,11 +393,15 @@ async function main() {
   }
 
   if (args.command === "mfa-challenge") {
+    const entityId = String(flags["entity-id"] || "").trim();
+    if (!entityId) {
+      throw new Error("Usage: adbis-live mfa-challenge --entity-id user@site [--risk-score 80]");
+    }
     const token = await resolveToken(flags, base);
     const result = await requestTwoFactorChallenge({
       baseUrl: base,
       authToken: token,
-      entityId: String(flags["entity-id"] || ""),
+      entityId,
       reason: String(flags.reason || "risk_based_authentication"),
       riskScore: asNumber(flags["risk-score"], 70),
       cookieHash: flags["cookie-hash"] ? String(flags["cookie-hash"]) : undefined,

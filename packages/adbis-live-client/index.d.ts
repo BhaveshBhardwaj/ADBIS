@@ -5,13 +5,160 @@ export type AttackScenario =
   | "data_exfiltration_burst"
   | "credential_stuffing";
 
+export type SignalMode = "observed" | "synthetic";
+export type PrivacyTier = "strict" | "balanced" | "diagnostic";
+
+export type DebugSignatureContext = {
+  method: string;
+  path: string;
+  timestamp: number;
+};
+
+export type DebugSignatureProvider = (context: DebugSignatureContext) => Record<string, string>;
+
+export type PrivacyRedactionOptions = {
+  stripQueryParams?: boolean;
+  stripSecretTokens?: boolean;
+  queryAllowList?: string[];
+  includeDeviceFingerprint?: boolean;
+  includeSessionCookieHash?: boolean;
+  includeBrowserDna?: boolean;
+  redactUserAgent?: boolean;
+};
+
+export type ConnectorAdapter = {
+  start: (client: ADBISClient) => void | (() => void) | Promise<void | (() => void)>;
+};
+
+export type ProductionModeConfig = {
+  enabled?: boolean;
+  allowDemoEndpoints?: boolean;
+  localOnlyDemoOptIn?: boolean;
+};
+
+export type AutonomousResponseActions = {
+  blockIp?: boolean;
+  revokeToken?: boolean;
+  stepUpAuth?: boolean;
+};
+
+export type AutonomousResponseMitigation = {
+  blockIpEndpoints?: string[];
+  revokeTokenEndpoints?: string[];
+  stepUpEndpoints?: string[];
+  requestTimeoutMs?: number;
+  retryAttempts?: number;
+};
+
+export type AutonomousResponseConfig = {
+  enabled?: boolean;
+  severityLevels?: Array<"HIGH" | "CRITICAL" | "MEDIUM" | "LOW">;
+  cooldownMs?: number;
+  dedupWindowMs?: number;
+  actions?: AutonomousResponseActions;
+  mitigation?: AutonomousResponseMitigation;
+};
+
+export type MitigationActionResult = {
+  schema_version?: string;
+  action_id: string;
+  alert_id?: string;
+  correlation_id?: string;
+  action_type: string;
+  source?: string;
+  severity?: string;
+  reason_codes?: string[];
+  target_ip?: string;
+  status: "requested" | "skipped" | "failed" | "succeeded";
+  requested_at?: string;
+  completed_at?: string;
+  duration_ms?: number;
+  endpoint?: string;
+  endpoint_response?: Record<string, unknown>;
+  error_message?: string;
+  attempts?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+};
+
+export type IntegrationSinkConfig = {
+  name?: string;
+  type?: "kafka" | "loki" | "prometheus" | "http";
+  endpoint: string;
+  headers?: Record<string, string>;
+  authToken?: string;
+  channels?: Array<"telemetry" | "threat" | "response">;
+  retryAttempts?: number;
+  timeoutMs?: number;
+};
+
+export type IntegrationSinksConfig = {
+  enabled?: boolean;
+  retryAttempts?: number;
+  timeoutMs?: number;
+  sinks?: IntegrationSinkConfig[];
+};
+
+export type HoneypotConfig = {
+  enabled?: boolean;
+  trapFieldSelectors?: string[];
+  decoyPaths?: string[];
+  severityBoost?: number;
+};
+
+export type PerSiteBaselineConfig = {
+  enabled?: boolean;
+  velocityAlpha?: number;
+  errorAlpha?: number;
+  deviationThreshold?: number;
+};
+
+export type SelfLearningConfig = {
+  enabled?: boolean;
+  learningRate?: number;
+  minWeight?: number;
+  maxWeight?: number;
+  feedbackWindow?: number;
+};
+
+export type SelfLearningSnapshot = {
+  enabled: boolean;
+  adjustments: number;
+  last_reward: number;
+  last_updated_at: string;
+  weights: {
+    heuristic: number;
+    baseline: number;
+    sequence: number;
+  };
+};
+
+export type AIReasoningOptions = {
+  enabled?: boolean;
+  provider?: "groq" | "local";
+  endpoint?: string;
+  model?: string;
+  intervalMs?: number;
+  maxLogLines?: number;
+};
+
+export type IntegrationHealth = {
+  enabled: boolean;
+  configured_sinks: number;
+  sink_success_count: number;
+  sink_failure_count: number;
+  sink_last_error: string;
+  sinks: Record<string, unknown>;
+};
+
 export type HealthResponse = {
   status: string;
   timestamp: string;
 };
 
 export type CorrelationSummary = {
+  schema_version?: string;
   correlation_id: string;
+  contains_synthetic?: boolean;
   counts?: {
     alerts?: number;
     enrichments?: number;
@@ -23,44 +170,112 @@ export type CorrelationSummary = {
   alerts?: Array<Record<string, unknown>>;
   enrichments?: Array<Record<string, unknown>>;
   responses?: Array<Record<string, unknown>>;
+  mitigation_actions?: MitigationActionResult[];
   audit?: Array<Record<string, unknown>>;
 };
 
-export type RunRealtimeDemoOptions = {
-  baseUrl?: string;
-  source?: DemoSource;
-  maxEvents?: number;
+export type BackpressureMetrics = {
+  dropped_events: number;
+  sampled_out_events: number;
+  queue_size: number;
+  offline_queue_size: number;
 };
 
-export type RunAttackDemoOptions = {
-  baseUrl?: string;
-  scenario?: AttackScenario;
-  entityId?: string;
-  maxEvents?: number;
-  watchSeconds?: number;
-  autoResponsePolicy?: boolean;
+export type EvidenceItem = {
+  type: string;
+  name: string;
+  value: unknown;
 };
 
-export type RunRealtimeDemoResponse = {
-  status: string;
-  source: DemoSource;
-  events_ingested: number;
-  correlation_id: string;
-  summary: CorrelationSummary;
-};
-
-export type RunAttackDemoResponse = {
-  status: string;
-  mode: "attack-lab";
-  scenario: AttackScenario;
+export type ThreatAlert = {
+  schema_version?: string;
+  alert_id: string;
+  correlation_id?: string;
+  site_id?: string;
   entity_id: string;
-  events_ingested: number;
+  mode?: SignalMode;
+  risk_score: number;
+  confidence_score?: number;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  reason_codes?: string[];
+  top_signals?: string[];
+  evidence?: EvidenceItem[];
+  baseline_delta?: Record<string, number>;
+  entity_risk_history?: number[];
+  dedup_key?: string;
+  suppression_window_ms?: number;
+  first_seen?: string;
+  last_seen?: string;
+  frequency?: number;
+  suppressed?: boolean;
+  technique_tags?: string[];
+  demo_watermark?: string;
+  mitigation_actions?: MitigationActionResult[];
+  last_action_result?: MitigationActionResult;
+  created_at?: string;
+  [key: string]: unknown;
+};
+
+export type AnalysisPayload = {
+  score: number;
+  confidence_score?: number;
+  severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  reasons: string[];
+  reason_codes?: string[];
+  top_signals?: string[];
+  evidence?: EvidenceItem[];
+  baseline_delta?: Record<string, number>;
+  entity_risk_history?: number[];
+  dedup_key?: string;
+  technique_tags?: string[];
+  model_scores?: {
+    heuristic_score?: number;
+    baseline_score?: number;
+    sequence_score?: number;
+    adaptive_weight_heuristic?: number;
+    adaptive_weight_baseline?: number;
+    adaptive_weight_sequence?: number;
+  };
+  learning_state?: SelfLearningSnapshot;
+  confidence_breakdown?: {
+    score_component?: number;
+    reason_component?: number;
+    severity_component?: number;
+    honeypot_component?: number;
+  };
+  site_id?: string;
+  event_type?: string;
+  resource?: string;
+  observed_at?: string;
+};
+
+export type IncidentTimelineItem = {
+  occurred_at: string;
+  event_type: string;
+  payload: Record<string, unknown>;
+};
+
+export type IncidentTimeline = {
   correlation_id: string;
-  summary: CorrelationSummary;
+  schema_version?: string;
+  items: IncidentTimelineItem[];
+};
+
+export type EvidencePacket = {
+  schema_version?: string;
+  generated_at: string;
+  correlation_id: string;
+  alert: ThreatAlert | null;
+  timeline: IncidentTimelineItem[];
+  recent_analysis: Array<Record<string, unknown>>;
+  backpressure: BackpressureMetrics;
 };
 
 export type TelemetryEventInput = {
+  schema_version?: string;
+  mode?: SignalMode;
   source?: string;
+  site_id?: string;
   user_id?: string;
   ip?: string;
   user_agent?: string;
@@ -76,6 +291,8 @@ export type TelemetryEventInput = {
   behavior_velocity?: number;
   behavior_anomaly_score?: number;
   failed_2fa_attempts?: number;
+  honeypot_trigger?: boolean;
+  correlation_id?: string;
 };
 
 export type ADBISClientOptions = {
@@ -83,13 +300,43 @@ export type ADBISClientOptions = {
   apiKey?: string;
   authToken?: string;
   autoAcquireToken?: boolean;
+  productionMode?: ProductionModeConfig;
+  strictProductionMode?: boolean;
+  allowDemoEndpoints?: boolean;
+  debugSignatureProvider?: DebugSignatureProvider;
   source?: string;
+  mode?: SignalMode;
+  schemaVersion?: string;
   entityId?: string;
   userIdResolver?: () => string;
   flushIntervalMs?: number;
   maxBatchSize?: number;
+  maxQueueSize?: number;
+  offlineQueueMax?: number;
+  offlineRetentionMs?: number;
+  enableAdaptiveSampling?: boolean;
+  samplingHighWatermark?: number;
+  samplingLowRate?: number;
+  suppressionWindowMs?: number;
   pollIntervalMs?: number;
   autoCapture?: boolean;
+  autoThreatAnalysis?: boolean;
+  autoCollectNetwork?: boolean;
+  autoCollectPerformance?: boolean;
+  privacyTier?: PrivacyTier;
+  redaction?: PrivacyRedactionOptions;
+  connectors?: Record<string, ConnectorAdapter>;
+  autonomousResponse?: AutonomousResponseConfig;
+  integrationSinks?: IntegrationSinksConfig;
+  honeypot?: HoneypotConfig;
+  siteId?: string;
+  perSiteBaseline?: PerSiteBaselineConfig;
+  selfLearning?: SelfLearningConfig;
+  groqApiKey?: string;
+  hostSnapshotIntervalMs?: number;
+  analysisWindowMs?: number;
+  analysisHighThreshold?: number;
+  analysisCriticalThreshold?: number;
   sessionCookieName?: string;
 };
 
@@ -134,6 +381,7 @@ export type ADBISShieldWidgetOptions = ADBISClientOptions & {
   attackEntityId?: string;
   attackMaxEvents?: number;
   attackWatchSeconds?: number;
+  aiReasoning?: AIReasoningOptions;
 };
 
 export class ADBISClient {
@@ -144,12 +392,13 @@ export class ADBISClient {
   disconnect(): void;
   track(payload?: TelemetryEventInput, options?: { immediate?: boolean }): TelemetryEventInput;
   flushTelemetry(): Promise<{ correlation_id?: string; sent: number; result?: any }>;
-  runAttackScenario(options?: RunAttackDemoOptions): Promise<RunAttackDemoResponse>;
   watchCorrelation(correlationId: string, options?: WatchOptions): Promise<CorrelationSummary>;
-  ensureAuthToken(): Promise<void>;
-  requestTwoFactorChallenge(options: Omit<TwoFactorChallengeOptions, "baseUrl" | "authToken">): Promise<Record<string, any>>;
-  getTwoFactorChallengeStatus(challengeId: string): Promise<Record<string, any>>;
-  verifyTwoFactorChallenge(options: Omit<TwoFactorVerifyOptions, "baseUrl">): Promise<Record<string, any>>;
+  getIncidentTimeline(correlationId?: string): IncidentTimeline;
+  buildEvidencePacket(alertOrId?: string | ThreatAlert): EvidencePacket;
+  getBackpressureMetrics(): BackpressureMetrics;
+  getIntegrationHealth(): IntegrationHealth;
+  getSelfLearningSnapshot(): SelfLearningSnapshot;
+  registerConnector(name: string, connector: ConnectorAdapter): this;
 }
 
 export class ADBISShieldWidget {
@@ -160,8 +409,6 @@ export class ADBISShieldWidget {
   stop(): void;
   destroy(): void;
   refreshHealth(): Promise<HealthResponse>;
-  runRealtimeDemo(options?: RunRealtimeDemoOptions & WatchOptions): Promise<{ result: RunRealtimeDemoResponse; summary: CorrelationSummary }>;
-  runAttackDemo(options?: RunAttackDemoOptions): Promise<{ result: RunAttackDemoResponse; summary: CorrelationSummary }>;
   track(payload?: TelemetryEventInput, options?: { immediate?: boolean }): TelemetryEventInput;
 }
 
@@ -173,8 +420,6 @@ export function installADBISProtection(options?: ADBISShieldWidgetOptions): {
 };
 
 export function health(baseUrl?: string): Promise<HealthResponse>;
-export function runRealtimeDemo(options?: RunRealtimeDemoOptions): Promise<RunRealtimeDemoResponse>;
-export function runAttackDemo(options?: RunAttackDemoOptions): Promise<RunAttackDemoResponse>;
 export function getCorrelationSummary(
   correlationId: string,
   baseUrl?: string,
@@ -185,6 +430,8 @@ export function getTwoFactorChallengeStatus(
   options?: { baseUrl?: string; authToken?: string },
 ): Promise<Record<string, any>>;
 export function verifyTwoFactorChallenge(options: TwoFactorVerifyOptions): Promise<Record<string, any>>;
+export const ADBIS_CONTRACT_SCHEMAS: Record<string, unknown>;
+export const ADBIS_TEST_FIXTURES: Record<string, unknown>;
 
 declare const _default: {
   ADBISClient: typeof ADBISClient;
@@ -192,9 +439,9 @@ declare const _default: {
   createClient: typeof createClient;
   createShieldWidget: typeof createShieldWidget;
   installADBISProtection: typeof installADBISProtection;
+  ADBIS_CONTRACT_SCHEMAS: typeof ADBIS_CONTRACT_SCHEMAS;
+  ADBIS_TEST_FIXTURES: typeof ADBIS_TEST_FIXTURES;
   health: typeof health;
-  runRealtimeDemo: typeof runRealtimeDemo;
-  runAttackDemo: typeof runAttackDemo;
   getCorrelationSummary: typeof getCorrelationSummary;
   requestTwoFactorChallenge: typeof requestTwoFactorChallenge;
   getTwoFactorChallengeStatus: typeof getTwoFactorChallengeStatus;

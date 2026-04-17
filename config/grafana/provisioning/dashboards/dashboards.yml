@@ -1,8 +1,0 @@
-apiVersion: 1
-providers:
-  - name: adbis
-    folder: ADBIS
-    type: file
-    disableDeletion: false
-    options:
-      path: /var/lib/grafana/dashboards

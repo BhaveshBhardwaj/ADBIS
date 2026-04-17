@@ -1,7 +1,7 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-live-client",
-  "version": "0.4.1",
-  "description": "Plug-and-play JavaScript security SDK and embeddable live defense widget for ADBIS",
+  "version": "0.6.7",
+  "description": "Real-time autonomous defense SDK with adaptive threat scoring, HTTP sink integrations, and honeypot signals for ADBIS",
   "type": "module",
   "main": "index.js",
   "types": "index.d.ts",
@@ -29,6 +29,13 @@
     "website-security",
     "threat-detection",
     "cybersecurity",
+    "autonomous-response",
+    "ai-scoring",
+    "kafka-integration",
+    "prometheus-metrics",
+    "grafana",
+    "honeypot",
+    "incident-response",
     "widget",
     "client",
     "hackathon"
