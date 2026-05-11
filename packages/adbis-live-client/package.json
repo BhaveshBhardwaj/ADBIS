@@ -1,44 +1,44 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-live-client",
-  "version": "0.6.7",
-  "description": "Real-time autonomous defense SDK with adaptive threat scoring, HTTP sink integrations, and honeypot signals for ADBIS",
+  "version": "2.0.3",
+  "description": "ADBIS real-time breach detection SDK with admin widget and dashboard integration",
   "type": "module",
-  "main": "index.js",
-  "types": "index.d.ts",
-  "unpkg": "index.js",
-  "jsdelivr": "index.js",
-  "exports": {
-    ".": "./index.js"
-  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "bin": {
-    "adbis-live": "cli.js"
+    "adbis-live": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
   },
   "files": [
-    "index.js",
-    "index.d.ts",
-    "cli.js",
+    "dist",
     "README.md"
   ],
+  "scripts": {
+    "build": "tsc -b --force tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "test": "node --test dist/**/*.test.js"
+  },
   "engines": {
     "node": ">=18"
   },
   "keywords": [
-    "adbis",
-    "security",
-    "realtime",
-    "website-security",
-    "threat-detection",
     "cybersecurity",
-    "autonomous-response",
-    "ai-scoring",
-    "kafka-integration",
-    "prometheus-metrics",
-    "grafana",
+    "adbis",
+    "threatdetection",
+    "devsecops",
+    "zerotrust",
+    "infosec",
+    "websecurity",
+    "botdetection",
     "honeypot",
-    "incident-response",
-    "widget",
-    "client",
-    "hackathon"
+    "incidentresponse",
+    "realtime"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@bhaveshbhardwaj7/adbis-shared": "2.0.3"
+  }
 }

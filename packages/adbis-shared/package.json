@@ -1,0 +1,32 @@
+{
+  "name": "@bhaveshbhardwaj7/adbis-shared",
+  "version": "2.0.3",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b --force tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "keywords": [
+    "cybersecurity",
+    "adbis",
+    "threatdetection",
+    "devsecops",
+    "zerotrust",
+    "infosec",
+    "websecurity",
+    "botdetection",
+    "honeypot",
+    "incidentresponse",
+    "realtime"
+  ],
+  "license": "MIT"
+}

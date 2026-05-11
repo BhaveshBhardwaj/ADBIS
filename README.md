@@ -1,146 +1,57 @@
-# ADBIS (Autonomous Defense & Behavior Insight System)
+# ADBIS: Advanced Data Breach Detection & Incident Response System
 
-ADBIS is an edge-first threat detection platform featuring a lightweight, machine-learning-enabled client for real-time behavior anomaly detection and security telemetry in the browser.
+Welcome to **ADBIS v2.0.0 (Production Grade)**, a robust, real-time data breach detection and incident response framework. ADBIS empowers platforms to automatically identify, block, and analyze anomalous activity such as data exfiltration, impossible travel, and bot-driven attacks.
 
-## Packages
+## What's New in v2.0.0
 
-### [ADBIS Live Client](./packages/adbis-live-client) (`@bhaveshbhardwaj7/adbis-live-client`)
+The entire stack has been upgraded from an in-memory proof-of-concept to a highly scalable, production-grade security suite:
 
-A zero-dependency JavaScript SDK for real-time edge threat detection, anomaly scoring, and local MITRE ATT&CK heuristics.
+1. **Persistent Storage Options**
+   - Pluggable `StorageAdapter` design.
+   - Built-in `SQLiteStorageAdapter` ensuring ZERO data loss on restart and reliable historical query support.
+   - Full persistence for telemetry, alerts, and automated actions.
 
-- **Local ML Inference:** Implements a pure-JS `MicroLSTMScorer` for temporal sequence anomaly detection without bloated ML libraries like TensorFlow.js.
-- **Zero Dependencies:** Keeps bundle sizes strictly minimal for production frontends.
-- **Live Defense Console:** Includes a built-in UI widget to visualize threat streams, AI reasoning models, and integration health.
+2. **Advanced Heuristics Engine**
+   - True sliding time-window decay using time bounds instead of raw counters.
+   - Genuine **Impossible Travel** detection with exact Haversine distance tracking and kph velocity thresholds.
+   - Weighted risk scoring and signal correlation bonuses (e.g., overlapping IP drift with impossible travel).
 
-#### Installation
+3. **Hardened SDK (Live Client)**
+   - Replaced fragile monkey-patching of `fetch` with robust, un-detectable `Proxy` interceptions.
+   - Telemetry queue batching featuring exponential backoff retries.
+   - `navigator.sendBeacon` fallback for `visibilitychange` guaranteeing critical events aren't dropped when users navigate away.
+   - Full XSS mitigations, including sanitized payload formatting within the dashboard.
 
-```bash
-npm install @bhaveshbhardwaj7/adbis-live-client
-```
+4. **Rule-Based Policy Engine**
+   - Move beyond basic severity mapping.
+   - Custom `PolicyRule` configurations using specific operators (`eq`, `contains_any`, `gt`, etc.) to trigger precise `PolicyActionType`s.
+   - Actions support automatic expiries for rolling blocklists.
 
-#### Usage
+5. **Security & Multi-Tenancy Layer**
+   - Hardened Control Plane with `@fastify/rate-limit`.
+   - API Key authentication enforced across critical incident response endpoints.
+   - Native multi-tenancy context isolation using `tenantId` tracking.
 
-```javascript
-import { installADBISProtection } from "@bhaveshbhardwaj7/adbis-live-client";
+## Monorepo Architecture
 
-// Initialize the client and the interactive defense widget
-const { client, widget } = installADBISProtection({
-  mount: document.body,
-  autoStart: true,
-  siteId: "my-frontend-application"
-});
-```
-# ADBIS MVP Backend
+ADBIS is split into 4 core packages:
 
-Python monorepo implementing the ADBIS MVP backend vertical slice:
-telemetry ingest -> profile update -> anomaly scoring -> AI reasoning -> response -> audit chain.
+- **`@bhaveshbhardwaj7/adbis-shared`**: Core types, unified `StorageAdapter` and `EventBus` contracts, Haversine utilities, and the rule-evaluation engine.
+- **`@bhaveshbhardwaj7/adbis-control-plane`**: The backend state machine featuring Fastify endpoints, SQLite persistence, and Webhook dispatching.
+- **`@bhaveshbhardwaj7/adbis-live-client`**: The embeddable zero-trust SDK designed to collect telemetry, inject DOM honeytokens, and manage the shielded UI widget.
+- **`@bhaveshbhardwaj7/adbis-dashboard`**: A zero-build-step, dependency-free interactive HTML monitoring dashboard with SSE streams and alert acoustics.
 
-## Hackathon demo highlights
-
-- Live real-data ingestion source: GitHub public events API (`/demo/realtime/run`)
-- Live attack-lab simulation endpoint: (`/demo/attack/run`)
-- Host real telemetry script: active network flow ingestion from your machine (`scripts/realtime_data_ingest.py`)
-- Real-time visual console: `GET /smoke-ui`
-- Correlation-level evidence endpoint: `GET /demo/correlation/{correlation_id}`
-- Immutable proof trail: BAT hash chain in `audit_records`
-- npm-style plugin package and CLI: `packages/adbis-live-client`
-
-## Quick start
-
-1. Copy environment:
-   - `Copy-Item .env.example .env`
-2. Start infrastructure and services:
-   - `docker compose up --build`
-3. API base:
-   - `http://localhost:8000`
-4. Metrics:
-   - `http://localhost:8000/metrics`
-5. Live console:
-   - `http://localhost:8000/smoke-ui`
-
-## Services
-
-- `control-plane`: public APIs and orchestration
-- `ingestion`: telemetry validation/enrichment/publish
-- `bdp`: profile baseline updates
-- `rtade`: hybrid anomaly scoring and alert generation
-- `arl`: OpenAI reasoning and enrichment fallback
-- `ards`: Keycloak + Kubernetes containment actions
-- `bat`: append-only hash-chain audit writer
-- `shared/contracts`: canonical event contracts
-
-## Testing
-
-- `pytest -q`
-
-## Real-data demo runbook
-
-### Option A: One-click API demo (real external feed)
-
-```powershell
-Invoke-RestMethod -Uri http://localhost:8000/demo/realtime/run -Method Post -ContentType "application/json" -Body '{"source":"github_events","max_events":25}'
-```
-
-### Option B: Host network telemetry (real local data)
-
-```powershell
-py -3 scripts/realtime_data_ingest.py --source network --max-events 25 --iterations 3 --interval-seconds 2
-```
-
-### Option C: Real-time dashboard
-
-1. Open `http://localhost:8000/smoke-ui`
-2. Click `Run Real-Time Demo`
-3. Show the correlation ID and stage counters updating live
-4. Open `/demo/correlation/{correlation_id}` to show raw audit-backed proof JSON
-
-## npm client / plugin package
-
-Install local package:
+## Quick Start
 
 ```bash
-npm install ./packages/adbis-live-client
+# 1. Install dependencies
+npm install
+
+# 2. Build the workspace
+npm run build --workspaces
+
+# 3. Test the framework
+npx vitest run
 ```
 
-Run CLI:
-
-```bash
-adbis-live status
-adbis-live run --source github_events --max-events 30 --watch
-adbis-live attack --scenario lotl_powershell --entity-id user@site --max-events 10 --watch
-adbis-live summary <correlation-id>
-```
-
-Use as website SDK:
-
-```js
-import { ADBISClient } from "adbis-live-client";
-
-const adbis = new ADBISClient({
-   baseUrl: "http://localhost:8000",
-   authToken: "YOUR_OPERATOR_TOKEN",
-   entityId: "owner@mysite.com",
-   autoCapture: true,
-});
-
-await adbis.connect();
-```
-
-Use as one-call embeddable widget:
-
-```js
-import { installADBISProtection } from "adbis-live-client";
-
-installADBISProtection({
-   baseUrl: "http://localhost:8000",
-   authToken: "YOUR_OPERATOR_TOKEN",
-   entityId: "owner@mysite.com",
-   title: "ADBIS Defense Console",
-   autoCapture: true,
-});
-```
-
-## Notes
-
-- Hyperledger Fabric sink is pluggable but deferred in MVP.
-- LSTM/GNN adapters are contract-complete and mocked by default.
+*For more details, see the individual package READMEs.*

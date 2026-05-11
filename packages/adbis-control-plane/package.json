@@ -1,0 +1,41 @@
+{
+  "name": "@bhaveshbhardwaj7/adbis-control-plane",
+  "version": "2.0.3",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b --force tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "dependencies": {
+    "@bhaveshbhardwaj7/adbis-dashboard": "2.0.3",
+    "@bhaveshbhardwaj7/adbis-shared": "2.0.3",
+    "@fastify/cors": "^11.1.0",
+    "@fastify/rate-limit": "^10.3.0",
+    "better-sqlite3": "^12.9.0",
+    "fastify": "^5.6.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13"
+  },
+  "keywords": [
+    "cybersecurity",
+    "adbis",
+    "threatdetection",
+    "devsecops",
+    "zerotrust",
+    "infosec",
+    "websecurity",
+    "botdetection",
+    "honeypot",
+    "incidentresponse",
+    "realtime"
+  ],
+  "license": "MIT"
+}
