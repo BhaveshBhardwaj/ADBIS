@@ -14,8 +14,8 @@
     "test": "node --test dist/**/*.test.js"
   },
   "dependencies": {
-    "@bhaveshbhardwaj7/adbis-dashboard": "2.0.3",
-    "@bhaveshbhardwaj7/adbis-shared": "2.0.3",
+    "@bhaveshbhardwaj7/adbis-dashboard": "2.0.4",
+    "@bhaveshbhardwaj7/adbis-shared": "2.0.4",
     "@fastify/cors": "^11.1.0",
     "@fastify/rate-limit": "^10.3.0",
     "better-sqlite3": "^12.9.0",

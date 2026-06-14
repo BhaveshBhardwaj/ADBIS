@@ -36,6 +36,6 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@bhaveshbhardwaj7/adbis-shared": "2.0.3"
+    "@bhaveshbhardwaj7/adbis-shared": "2.0.4"
   }
 }
