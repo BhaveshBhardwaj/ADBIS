@@ -1,6 +1,6 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-sentinel",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "ADBIS automated security scanner — endpoint discovery & attack simulation",
   "type": "module",
   "main": "dist/index.js",
