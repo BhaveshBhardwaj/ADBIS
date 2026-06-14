@@ -32,13 +32,29 @@ export function createDefaultResponsePolicy(): ResponsePolicy {
   };
 }
 
+/** Allowlist of fields that policy conditions can reference. Prevents prototype pollution. */
+const ALLOWED_CONDITION_FIELDS = new Set([
+  "severity", "riskScore", "confidence", "sourceIp",
+  "actor.userId", "actor.role", "actor.email",
+  "reasons",
+]);
+
 export function evaluateCondition(condition: PolicyCondition, alert: ThreatAlert): boolean {
+  // Block any field not in our explicit allowlist to prevent prototype pollution
+  if (!ALLOWED_CONDITION_FIELDS.has(condition.field)) return false;
+
   let fieldValue: any;
-  if (condition.field === "severity") fieldValue = alert.severity;
-  else if (condition.field === "riskScore") fieldValue = alert.riskScore;
-  else if (condition.field === "actor.userId") fieldValue = alert.actor.userId;
-  else if (condition.field === "reasons" || condition.field.startsWith("reasons")) fieldValue = alert.reasons;
-  else return false;
+  switch (condition.field) {
+    case "severity":       fieldValue = alert.severity; break;
+    case "riskScore":      fieldValue = alert.riskScore; break;
+    case "confidence":     fieldValue = alert.confidence; break;
+    case "sourceIp":       fieldValue = alert.sourceIp; break;
+    case "actor.userId":   fieldValue = alert.actor.userId; break;
+    case "actor.role":     fieldValue = alert.actor.role; break;
+    case "actor.email":    fieldValue = alert.actor.email; break;
+    case "reasons":        fieldValue = alert.reasons; break;
+    default:               return false;
+  }
 
   switch (condition.operator) {
     case "eq": return fieldValue === condition.value;

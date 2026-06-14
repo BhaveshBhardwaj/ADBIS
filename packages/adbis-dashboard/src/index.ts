@@ -10,6 +10,7 @@ export function createDashboardDocument(options: DashboardDocumentOptions): stri
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' ${escapeHtml(options.snapshotUrl)} ${escapeHtml(options.streamUrl)};" />
     <title>${escapeHtml(options.title)}</title>
     <style>
       :root {
@@ -217,20 +218,26 @@ export function createDashboardDocument(options: DashboardDocumentOptions): stri
       let snapshotData = { alerts: [], actions: [], health: {} };
       let searchQuery = "";
       
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      let audioCtx;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch { /* AudioContext not available */ }
       function playAlertSound() {
-        if(audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        osc.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
-        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
-        osc.start(audioCtx.currentTime);
-        osc.stop(audioCtx.currentTime + 0.5);
+        if(!audioCtx) return;
+        try {
+          if(audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          osc.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+          gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+          osc.start(audioCtx.currentTime);
+          osc.stop(audioCtx.currentTime + 0.5);
+        } catch { /* Audio playback failed, non-critical */ }
       }
 
       function render() {
@@ -288,7 +295,13 @@ export function createDashboardDocument(options: DashboardDocumentOptions): stri
       function connectSSE() {
         const stream = new EventSource(${JSON.stringify(options.streamUrl)});
         stream.addEventListener("snapshot", (event) => {
-          const newSnapshot = JSON.parse(event.data);
+          let newSnapshot;
+          try {
+            newSnapshot = JSON.parse(event.data);
+          } catch {
+            return; // Reject malformed SSE data
+          }
+          if (!newSnapshot || typeof newSnapshot !== 'object') return;
           const oldLen = Array.isArray(snapshotData.alerts) ? snapshotData.alerts.length : 0;
           const newLen = Array.isArray(newSnapshot.alerts) ? newSnapshot.alerts.length : 0;
           if(newLen > oldLen && newSnapshot.alerts[0] && ['CRITICAL', 'HIGH'].includes(newSnapshot.alerts[0].severity)) {

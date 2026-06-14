@@ -22,7 +22,11 @@ The entire stack has been upgraded from an in-memory proof-of-concept to a highl
    - `navigator.sendBeacon` fallback for `visibilitychange` guaranteeing critical events aren't dropped when users navigate away.
    - Full XSS mitigations, including sanitized payload formatting within the dashboard.
 
-4. **Rule-Based Policy Engine**
+4. **Security Testing Suite (DAST & SAST)**
+   - Automated dynamic attack simulation via `adbis-sentinel scan`.
+   - Local Static Application Security Testing (SAST) via `adbis-sentinel analyze` to find leaked API keys, unsafe origins, and privacy misconfigurations in user code.
+
+5. **Rule-Based Policy Engine**
    - Move beyond basic severity mapping.
    - Custom `PolicyRule` configurations using specific operators (`eq`, `contains_any`, `gt`, etc.) to trigger precise `PolicyActionType`s.
    - Actions support automatic expiries for rolling blocklists.

@@ -1,0 +1,41 @@
+{
+  "name": "@bhaveshbhardwaj7/adbis-sentinel",
+  "version": "2.0.3",
+  "description": "ADBIS automated security scanner — endpoint discovery & attack simulation",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "adbis-sentinel": "dist/cli.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b --force tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test dist/**/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "cybersecurity",
+    "adbis",
+    "pentesting",
+    "security-scanner",
+    "vulnerability",
+    "owasp",
+    "attack-simulation",
+    "endpoint-testing",
+    "devsecops"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@bhaveshbhardwaj7/adbis-shared": "2.0.3"
+  }
+}

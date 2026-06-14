@@ -16,6 +16,16 @@ function getFlag(name: string): string | undefined {
   return undefined;
 }
 
+/** Build common headers including api-key authentication if provided. */
+function buildHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const apiKey = getFlag("api-key") || process.env.ADBIS_API_KEY;
+  const headers: Record<string, string> = { ...extra };
+  if (apiKey) {
+    headers["x-api-key"] = apiKey;
+  }
+  return headers;
+}
+
 async function main() {
   if (command === "help") {
     console.log(`adbis-live commands:
@@ -24,22 +34,25 @@ async function main() {
   adbis-live actions
   adbis-live evidence --alert-id <id>
   adbis-live contain --reason "<text>" --user-id <user> [--source-ip 1.2.3.4]
-  adbis-live rollback --action-id <id>`);
+  adbis-live rollback --action-id <id>
+
+Options:
+  --api-key <key>     API key for authenticated endpoints (or set ADBIS_API_KEY env var)`);
     return;
   }
 
   if (command === "health") {
-    console.log(await (await fetch(`${baseUrl}/health`)).text());
+    console.log(await (await fetch(`${baseUrl}/health`, { headers: buildHeaders() })).text());
     return;
   }
 
   if (command === "alerts") {
-    console.log(await (await fetch(`${baseUrl}/alerts`)).text());
+    console.log(await (await fetch(`${baseUrl}/alerts`, { headers: buildHeaders() })).text());
     return;
   }
 
   if (command === "actions") {
-    console.log(await (await fetch(`${baseUrl}/actions`)).text());
+    console.log(await (await fetch(`${baseUrl}/actions`, { headers: buildHeaders() })).text());
     return;
   }
 
@@ -48,7 +61,7 @@ async function main() {
     if (!alertId) {
       throw new Error("Missing --alert-id");
     }
-    console.log(await (await fetch(`${baseUrl}/evidence/${encodeURIComponent(alertId)}`)).text());
+    console.log(await (await fetch(`${baseUrl}/evidence/${encodeURIComponent(alertId)}`, { headers: buildHeaders() })).text());
     return;
   }
 
@@ -60,9 +73,9 @@ async function main() {
     }
     const response = await fetch(`${baseUrl}/containment`, {
       method: "POST",
-      headers: {
+      headers: buildHeaders({
         "content-type": "application/json",
-      },
+      }),
       body: JSON.stringify({
         reason,
         sourceIp: getFlag("source-ip"),
@@ -85,6 +98,7 @@ async function main() {
     }
     const response = await fetch(`${baseUrl}/actions/${encodeURIComponent(actionId)}/rollback`, {
       method: "POST",
+      headers: buildHeaders(),
     });
     console.log(await response.text());
     return;

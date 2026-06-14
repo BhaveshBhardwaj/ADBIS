@@ -158,8 +158,10 @@ export function evaluateThreat(
     evidence.push(...signalEvidence);
   }
 
-  if (state.lastLat !== undefined && state.lastLon !== undefined && event.network.latitude !== undefined && event.network.longitude !== undefined) {
-    const distKm = haversineDistanceKm(state.lastLat, state.lastLon, event.network.latitude, event.network.longitude);
+  const hasLastCoords = state.lastLat !== undefined && state.lastLon !== undefined;
+  const hasCurrentCoords = event.network.latitude !== undefined && event.network.longitude !== undefined;
+  if (hasLastCoords && hasCurrentCoords) {
+    const distKm = haversineDistanceKm(state.lastLat!, state.lastLon!, event.network.latitude!, event.network.longitude!);
     const timeHours = (new Date(event.timestamp).getTime() - new Date(state.lastSeenAt).getTime()) / (1000 * 60 * 60);
     if (timeHours > 0) {
       const velocity = distKm / timeHours;
@@ -186,12 +188,29 @@ export function evaluateThreat(
     evidence.push(...signalEvidence);
   }
 
-  state.lastIp = event.network.sourceIp || state.lastIp;
-  state.lastRegion = event.network.region || state.lastRegion;
-  state.lastLat = event.network.latitude || state.lastLat;
-  state.lastLon = event.network.longitude || state.lastLon;
-  state.lastDeviceFingerprint = event.client.deviceFingerprint || state.lastDeviceFingerprint;
-  state.lastBrowserFingerprint = event.client.browserFingerprint || state.lastBrowserFingerprint;
+  // Detect client tampering signals
+  if (event.client.tamperDetected) {
+    reasons.push("client_tampering");
+    const signalEvidence = [`tamper_detected=true`];
+    signals.push(createSignal("client_tampering", 0.88, signalEvidence));
+    evidence.push(...signalEvidence);
+  }
+
+  // Detect bot behavior from client heuristics
+  if (event.client.botLikelihood !== undefined && event.client.botLikelihood >= 0.8) {
+    reasons.push("bot_behavior_detected");
+    const signalEvidence = [`bot_likelihood=${event.client.botLikelihood}`];
+    signals.push(createSignal("bot_behavior_detected", 0.85, signalEvidence));
+    evidence.push(...signalEvidence);
+  }
+
+  // Use !== undefined to correctly handle zero-value coordinates (equator/prime meridian)
+  state.lastIp = event.network.sourceIp ?? state.lastIp;
+  state.lastRegion = event.network.region ?? state.lastRegion;
+  state.lastLat = event.network.latitude !== undefined ? event.network.latitude : state.lastLat;
+  state.lastLon = event.network.longitude !== undefined ? event.network.longitude : state.lastLon;
+  state.lastDeviceFingerprint = event.client.deviceFingerprint ?? state.lastDeviceFingerprint;
+  state.lastBrowserFingerprint = event.client.browserFingerprint ?? state.lastBrowserFingerprint;
   state.lastSeenAt = event.timestamp;
 
   const SIGNAL_WEIGHTS: Record<string, number> = {
@@ -199,6 +218,8 @@ export function evaluateThreat(
     honey_record_access: 1.0,
     active_honeytoken_accessed: 1.0,
     impossible_travel: 0.9,
+    client_tampering: 0.88,
+    bot_behavior_detected: 0.85,
     export_burst: 0.85,
     suspicious_download: 0.84,
     bulk_sensitive_access: 0.76,

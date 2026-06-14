@@ -1,4 +1,5 @@
 import type { FastifyRequest } from "fastify";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   buildContainmentActions,
   buildRequestedActions,
@@ -39,6 +40,8 @@ export interface RuntimeOptions {
   logger?: any; // To accept Fastify or Pino logger instance
   storage?: StorageAdapter;
   bus?: EventBus;
+  /** Maximum age in ms for envelope timestamps. Older envelopes are rejected. Default: 5 minutes. */
+  maxEnvelopeAgeMs?: number;
 }
 
 export interface IngestMeta {
@@ -114,27 +117,64 @@ export class ADBISRuntime {
   private lastEventAt?: string;
   private readonly logger: any;
 
+  private readonly maxEnvelopeAgeMs: number;
+  /** Interval handle for periodic dedup map cleanup */
+  private readonly dedupCleanupInterval: ReturnType<typeof setInterval>;
+
   constructor(options: RuntimeOptions = {}) {
     this.responsePolicy = mergePolicy(options.responsePolicy);
     this.detectionConfig = mergeDetections(options.detectionConfig);
     this.maxEvents = options.maxMemoryEvents || 10000;
+    this.maxEnvelopeAgeMs = options.maxEnvelopeAgeMs ?? 5 * 60 * 1000;
     this.logger = options.logger || console;
     this.storage = options.storage || new InMemoryStorageAdapter();
     this.bus = options.bus || new LocalEventBus();
+
+    // Periodically clean up expired entries from the dedup map to prevent memory leaks
+    this.dedupCleanupInterval = setInterval(() => {
+      const now = Date.now();
+      for (const [key, timestamp] of this.actionDedup) {
+        if (now - timestamp > this.responsePolicy.cooldownMs * 2) {
+          this.actionDedup.delete(key);
+        }
+      }
+    }, 60_000);
+    // Allow the process to exit even if the interval is running
+    if (this.dedupCleanupInterval.unref) {
+      this.dedupCleanupInterval.unref();
+    }
+  }
+
+  /** Clean up resources. Call when shutting down the runtime. */
+  destroy(): void {
+    clearInterval(this.dedupCleanupInterval);
   }
 
   verifySignature(envelope: TelemetryEnvelope, secret: string): boolean {
     if (!envelope.signature) return false;
     try {
-      const crypto = require("crypto");
-      const hmac = crypto.createHmac("sha256", secret);
+      const hmac = createHmac("sha256", secret);
       hmac.update(`${envelope.siteKey}:${envelope.sentAt}`);
       const expectedSignature = hmac.digest("hex");
-      return crypto.timingSafeEqual(Buffer.from(envelope.signature), Buffer.from(expectedSignature));
-    } catch (err) {
-      // Fallback for non-Node environments or if crypto fails
-      return envelope.signature === Buffer.from(`${envelope.siteKey}:${envelope.sentAt}:${secret}`).toString("base64");
+      // Use timing-safe comparison to prevent timing attacks
+      const sigBuf = Buffer.from(envelope.signature, "utf8");
+      const expBuf = Buffer.from(expectedSignature, "utf8");
+      if (sigBuf.length !== expBuf.length) return false;
+      return timingSafeEqual(sigBuf, expBuf);
+    } catch {
+      return false;
     }
+  }
+
+  /**
+   * Validate that an envelope's timestamp is recent enough to prevent replay attacks.
+   * Returns true if the envelope is within the acceptable time window.
+   */
+  isEnvelopeFresh(envelope: TelemetryEnvelope): boolean {
+    const sentAt = new Date(envelope.sentAt).getTime();
+    if (Number.isNaN(sentAt)) return false;
+    const age = Math.abs(Date.now() - sentAt);
+    return age <= this.maxEnvelopeAgeMs;
   }
 
   async processEnvelope(envelope: TelemetryEnvelope, meta: IngestMeta): Promise<DashboardSnapshot> {

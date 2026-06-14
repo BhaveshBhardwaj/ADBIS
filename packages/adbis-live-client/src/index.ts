@@ -221,14 +221,21 @@ export class ADBISClient {
       createdAt: feedback.createdAt || nowIso(),
       ...feedback,
     };
-    const response = await fetch(`${this.options.apiBaseUrl}/feedback`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-    return response.json();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(`${this.options.apiBaseUrl}/feedback`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async requestContainment(request: Omit<ContainmentRequest, "actor"> & { actor?: ContainmentRequest["actor"] }): Promise<unknown> {
@@ -241,20 +248,32 @@ export class ADBISClient {
         role: this.sessionContext?.role,
       },
     };
-    const response = await fetch(`${this.options.apiBaseUrl}/containment`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-    return response.json();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(`${this.options.apiBaseUrl}/containment`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async track(input: TrackInput): Promise<TelemetryEvent> {
     const event = this.normalizeEvent(input);
     if (this.queue.length >= 500) {
       this.queue.shift(); // Drop oldest to avoid OOM if offline
+      this.emitter.emit("warning", {
+        type: "queue_overflow",
+        message: "Telemetry queue exceeded 500 events — oldest event dropped. Check network connectivity.",
+        queueSize: this.queue.length,
+      });
     }
     this.queue.push(event);
     if (this.queue.length >= 10) {
@@ -283,22 +302,29 @@ export class ADBISClient {
       const payload = JSON.stringify(envelope);
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const response = await fetch(`${this.options.apiBaseUrl}/telemetry/batch`, {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-            },
-            body: payload,
-          });
-          if (response.ok) {
-            this.queue.splice(0, eventsBatch.length);
-            return await response.json();
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 10000);
+          try {
+            const response = await fetch(`${this.options.apiBaseUrl}/telemetry/batch`, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+              },
+              body: payload,
+              signal: controller.signal,
+            });
+            if (response.ok) {
+              this.queue.splice(0, eventsBatch.length);
+              return await response.json();
+            }
+            if (response.status >= 500) {
+              await new Promise(r => setTimeout(r, (2 ** attempt) * 1000));
+              continue;
+            }
+            throw new Error(`HTTP error: ${response.status}`);
+          } finally {
+            clearTimeout(timer);
           }
-          if (response.status >= 500) {
-            await new Promise(r => setTimeout(r, (2 ** attempt) * 1000));
-            continue;
-          }
-          throw new Error(`HTTP error: ${response.status}`);
         } catch (err) {
           if (attempt === 2) throw err;
           await new Promise(r => setTimeout(r, (2 ** attempt) * 1000));
@@ -322,18 +348,24 @@ export class ADBISClient {
   }
 
   private async fetchAlerts(): Promise<void> {
-    const response = await fetch(`${this.options.apiBaseUrl}/alerts`);
-    const payload = await response.json();
-    const alerts = Array.isArray(payload.alerts) ? payload.alerts as ThreatAlert[] : [];
-    for (const alert of alerts) {
-      const existing = this.alertCache.get(alert.alertId);
-      this.alertCache.set(alert.alertId, alert);
-      if (!existing) {
-        this.emitter.emit("alert", alert);
-        if (alert.severity === "CRITICAL") {
-          this.emitter.emit("breach", alert);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(`${this.options.apiBaseUrl}/alerts`, { signal: controller.signal });
+      const payload = await response.json();
+      const alerts = Array.isArray(payload.alerts) ? payload.alerts as ThreatAlert[] : [];
+      for (const alert of alerts) {
+        const existing = this.alertCache.get(alert.alertId);
+        this.alertCache.set(alert.alertId, alert);
+        if (!existing) {
+          this.emitter.emit("alert", alert);
+          if (alert.severity === "CRITICAL") {
+            this.emitter.emit("breach", alert);
+          }
         }
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
