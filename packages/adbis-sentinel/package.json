@@ -1,6 +1,6 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-sentinel",
-  "version": "2.0.4",
+  "version": "3.0.0",
   "description": "ADBIS automated security scanner — endpoint discovery & attack simulation",
   "type": "module",
   "main": "dist/index.js",
@@ -36,6 +36,6 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@bhaveshbhardwaj7/adbis-shared": "2.0.4"
+    "@bhaveshbhardwaj7/adbis-shared": "3.0.0"
   }
 }
