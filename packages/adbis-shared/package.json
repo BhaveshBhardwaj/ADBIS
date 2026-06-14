@@ -28,5 +28,8 @@
     "incidentresponse",
     "realtime"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }

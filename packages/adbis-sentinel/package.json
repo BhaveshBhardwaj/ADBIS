@@ -35,6 +35,9 @@
     "devsecops"
   ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "@bhaveshbhardwaj7/adbis-shared": "3.0.0"
   }
