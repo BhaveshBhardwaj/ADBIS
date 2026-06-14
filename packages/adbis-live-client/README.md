@@ -19,6 +19,10 @@ Don't wait for the logs to figure out you were hacked. Catch them in the act rig
 - 🍯 **Active DOM Honeytokens**: Automatically injects visually hidden AWS/Database credentials into the DOM. The moment a scraper or bot touches them, it's game over.
 - 📡 **Resilient Queue & Beacon APIs**: If the network drops, telemetry queues via exponential backoff. If the user closes the tab, events are aggressively pushed via `navigator.sendBeacon`.
 
+## 🌐 Universal Web Architecture
+
+ADBIS is a completely **framework-agnostic** universal security product. It does not depend on any specific application structure, backend framework, or frontend library. You can drop it into any Vanilla JS, React, Vue, Svelte, or Angular application, and it will immediately map the environment and detect threats. It is completely decoupled from any hardcoded application logic.
+
 ## 📦 Installation
 
 ```bash

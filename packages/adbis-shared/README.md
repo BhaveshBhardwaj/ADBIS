@@ -47,3 +47,8 @@ Integrate natively into **Fastify, Express, Next.js, or NestJS**. The `StorageAd
   <b>Built for highly-scalable, production-grade security architectures.</b><br/>
   <i>#cybersecurity #adbis #threatdetection #devsecops #zerotrust #infosec #websecurity #typescript</i>
 </div>
+
+
+## 🌐 Universal Web Architecture
+
+ADBIS is a completely **framework-agnostic** universal security product. It does not depend on any specific application structure, backend framework, or frontend library. It is completely decoupled from any hardcoded application logic and works with any website.

@@ -51,3 +51,7 @@ It implements a fully responsive CSS grid layout, premium dark-mode gradients, a
   <b>Visualize attacks in real time without the bloat.</b><br/>
   <i>#frontend #dashboard #adbis #soc #threatintel #vanillajs #websecurity #cybersecurity</i>
 </div>
+
+## 🌐 Universal Web Architecture
+
+ADBIS is a completely **framework-agnostic** universal security product. It does not depend on any specific application structure, backend framework, or frontend library. It is completely decoupled from any hardcoded application logic and works with any website.

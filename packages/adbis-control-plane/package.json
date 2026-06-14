@@ -1,6 +1,6 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-control-plane",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -14,8 +14,8 @@
     "test": "node --test dist/**/*.test.js"
   },
   "dependencies": {
-    "@bhaveshbhardwaj7/adbis-dashboard": "3.0.0",
-    "@bhaveshbhardwaj7/adbis-shared": "3.0.0",
+    "@bhaveshbhardwaj7/adbis-dashboard": "3.1.0",
+    "@bhaveshbhardwaj7/adbis-shared": "3.1.0",
     "@fastify/cors": "^11.1.0",
     "@fastify/rate-limit": "^10.3.0",
     "better-sqlite3": "^12.9.0",

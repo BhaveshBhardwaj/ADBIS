@@ -1,6 +1,6 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-sentinel",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "ADBIS automated security scanner — endpoint discovery & attack simulation",
   "type": "module",
   "main": "dist/index.js",
@@ -39,6 +39,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@bhaveshbhardwaj7/adbis-shared": "3.0.0"
+    "@bhaveshbhardwaj7/adbis-shared": "3.1.0"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@bhaveshbhardwaj7/adbis-live-client",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "ADBIS real-time breach detection SDK with admin widget and dashboard integration",
   "type": "module",
   "main": "dist/index.js",
@@ -39,6 +39,6 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "@bhaveshbhardwaj7/adbis-shared": "3.0.0"
+    "@bhaveshbhardwaj7/adbis-shared": "3.1.0"
   }
 }

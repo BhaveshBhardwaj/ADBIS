@@ -70,3 +70,8 @@ const report = await sentinel.scan();
 console.log(`Found ${report.summary.total} vulnerabilities`);
 console.log(`Critical: ${report.summary.critical}, High: ${report.summary.high}`);
 ```
+
+
+## 🌐 Universal Web Architecture
+
+ADBIS is a completely **framework-agnostic** universal security product. It does not depend on any specific application structure, backend framework, or frontend library. It is completely decoupled from any hardcoded application logic and works with any website.
