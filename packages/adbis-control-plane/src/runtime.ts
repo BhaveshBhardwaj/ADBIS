@@ -36,6 +36,11 @@ export interface RuntimeOptions {
   responsePolicy?: Partial<ResponsePolicy>;
   detectionConfig?: Partial<DetectionConfig>;
   apiSecret?: string;
+  /**
+   * Read the client's address from CF-Connecting-IP, X-Real-IP or X-Forwarded-For. Only turn this on behind a
+   * proxy that sets these headers itself. Otherwise attackers can choose their address, or get others blocked.
+   */
+  trustProxy?: boolean;
   maxMemoryEvents?: number;
   logger?: any; // To accept Fastify or Pino logger instance
   storage?: StorageAdapter;
@@ -89,7 +94,10 @@ function createWindowState(event: TelemetryEvent): DetectionWindowState {
   };
 }
 
-export function resolveTrustedIp(request: FastifyRequest): { sourceIp?: string; forwardedFor: string[] } {
+export function resolveTrustedIp(request: FastifyRequest, trustProxy = false): { sourceIp?: string; forwardedFor: string[] } {
+  if (!trustProxy) {
+    return { sourceIp: request.ip, forwardedFor: [] };
+  }
   const xff = request.headers["x-forwarded-for"];
   const cf = request.headers["cf-connecting-ip"];
   const realIp = request.headers["x-real-ip"];

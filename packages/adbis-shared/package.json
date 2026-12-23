@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -b --force tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test dist/**/*.test.js"
+    "test": "node --test \"dist/**/*.test.js\""
   },
   "keywords": [
     "cybersecurity",

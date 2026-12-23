@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import { timingSafeEqual } from "node:crypto";
 import { createDashboardDocument } from "@bhaveshbhardwaj7/adbis-dashboard";
@@ -25,11 +25,27 @@ function safeCompare(a: string, b: string): boolean {
   }
 }
 
+/** The secret from X-API-Key, a bearer token, or the password of HTTP basic authentication. */
+function readSecret(request: FastifyRequest): string | undefined {
+  const key = request.headers["x-api-key"];
+  if (typeof key === "string") return key;
+  const [scheme, value] = (request.headers.authorization ?? "").split(" ", 2);
+  if (!value) return undefined;
+  if (scheme.toLowerCase() === "bearer") return value;
+  if (scheme.toLowerCase() === "basic") {
+    const credentials = Buffer.from(value, "base64").toString("utf8");
+    return credentials.slice(credentials.indexOf(":") + 1);
+  }
+  return undefined;
+}
+
 export async function createServer(options: RuntimeOptions = {}) {
   const app = Fastify({
     logger: {
-      level: 'info'
+      level: process.env.LOG_LEVEL || 'info'
     },
+    trustProxy: options.trustProxy ?? false, // Also decides whose address the rate limit counts
+
     bodyLimit: 1048576, // 1MB limit to prevent memory exhaustion attacks
   });
   const runtime = new ADBISRuntime({ ...options, logger: app.log });
@@ -53,22 +69,23 @@ export async function createServer(options: RuntimeOptions = {}) {
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   });
 
-  // Authentication hook — now protects telemetry/batch when apiSecret is configured
+  const isAuthorized = (request: FastifyRequest) => {
+    const secret = readSecret(request);
+    return !options.apiSecret || (secret !== undefined && safeCompare(secret, options.apiSecret));
+  };
+
   app.addHook('onRequest', async (request, reply) => {
-    const publicRoutes = ['/health', '/dashboard', '/dashboard/snapshot', '/dashboard/stream'];
     const url = request.routeOptions.url || request.url;
-    
-    if (publicRoutes.includes(url)) {
+    // Browsers can't keep the secret, so telemetry can be signed instead. Its route checks that.
+    if (url === '/health' || url === '/telemetry/batch' || isAuthorized(request)) {
       return;
     }
-    
-    if (options.apiSecret) {
-      const auth = (request.headers['x-api-key'] || request.headers['authorization']?.replace('Bearer ', '')) as string | undefined;
-      if (!auth || !safeCompare(auth, options.apiSecret)) {
-        reply.code(401);
-        return reply.send({ error: "Unauthorized" });
-      }
+    if (url.startsWith('/dashboard')) {
+      // Makes the browser ask for the secret, and send it for the snapshot and the stream too.
+      reply.header('WWW-Authenticate', 'Basic realm="ADBIS", charset="UTF-8"');
     }
+    reply.code(401);
+    return reply.send({ error: "Unauthorized" });
   });
 
   app.get("/health", async () => ({
@@ -95,12 +112,9 @@ export async function createServer(options: RuntimeOptions = {}) {
   }, async (request, reply) => {
     const body = stripPoisonedKeys(request.body) as TelemetryEnvelope;
     
-    // Verify signature to prevent spoofing
-    if (options.apiSecret) {
-      if (!runtime.verifySignature(body, options.apiSecret)) {
-        reply.code(401);
-        return { error: "Invalid signature" };
-      }
+    if (options.apiSecret && !isAuthorized(request) && !runtime.verifySignature(body, options.apiSecret)) {
+      reply.code(401);
+      return { error: "Invalid signature" };
     }
 
     // Reject stale/replayed envelopes
@@ -109,7 +123,7 @@ export async function createServer(options: RuntimeOptions = {}) {
       return { error: "Envelope timestamp is stale or invalid" };
     }
 
-    const network = resolveTrustedIp(request);
+    const network = resolveTrustedIp(request, options.trustProxy);
     const snapshot = await runtime.processEnvelope(body, {
       sourceIp: network.sourceIp,
       forwardedFor: network.forwardedFor,
