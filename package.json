@@ -1,14 +1,14 @@
 {
   "name": "adbis-monorepo",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "build": "npm --workspace @bhaveshbhardwaj7/adbis-shared run build && npm --workspace @bhaveshbhardwaj7/adbis-dashboard run build && npm --workspace @bhaveshbhardwaj7/adbis-control-plane run build && npm --workspace @bhaveshbhardwaj7/adbis-live-client run build && npm --workspace @bhaveshbhardwaj7/adbis-sentinel run build",
-    "typecheck": "npm --workspace @bhaveshbhardwaj7/adbis-shared run typecheck && npm --workspace @bhaveshbhardwaj7/adbis-dashboard run typecheck && npm --workspace @bhaveshbhardwaj7/adbis-control-plane run typecheck && npm --workspace @bhaveshbhardwaj7/adbis-live-client run typecheck && npm --workspace @bhaveshbhardwaj7/adbis-sentinel run typecheck",
+    "typecheck": "npm run build",
     "test": "npm --workspace @bhaveshbhardwaj7/adbis-shared run test && npm --workspace @bhaveshbhardwaj7/adbis-dashboard run test && npm --workspace @bhaveshbhardwaj7/adbis-control-plane run test && npm --workspace @bhaveshbhardwaj7/adbis-live-client run test && npm --workspace @bhaveshbhardwaj7/adbis-sentinel run test",
     "dev:control-plane": "npm --workspace @bhaveshbhardwaj7/adbis-control-plane run dev",
     "dev:dashboard": "npm --workspace @bhaveshbhardwaj7/adbis-dashboard run dev",
@@ -17,11 +17,7 @@
   "devDependencies": {
     "@types/node": "^24.7.2",
     "tsx": "^4.20.6",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.5"
-  },
-  "dependencies": {
-    "@bhaveshbhardwaj7/adbis-live-client": "^1.0.4"
+    "typescript": "^5.9.3"
   },
   "license": "MIT"
 }

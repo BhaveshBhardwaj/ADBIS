@@ -1,6 +1,6 @@
 # ADBIS: Advanced Data Breach Detection & Incident Response System
 
-Welcome to **ADBIS v2.0.0 (Production Grade)**, a robust, real-time data breach detection and incident response framework. ADBIS empowers platforms to automatically identify, block, and analyze anomalous activity such as data exfiltration, impossible travel, and bot-driven attacks.
+Welcome to **ADBIS v3.1.0**, a robust, real-time data breach detection and incident response framework. ADBIS empowers platforms to automatically identify, block, and analyze anomalous activity such as data exfiltration, impossible travel, and bot-driven attacks.
 
 ## What's New in v2.0.0
 
@@ -8,7 +8,7 @@ The entire stack has been upgraded from an in-memory proof-of-concept to a highl
 
 1. **Persistent Storage Options**
    - Pluggable `StorageAdapter` design.
-   - Built-in `SQLiteStorageAdapter` ensuring ZERO data loss on restart and reliable historical query support.
+   - Built-in `SQLiteStorageAdapter` that keeps data across restarts. The default is in memory.
    - Full persistence for telemetry, alerts, and automated actions.
 
 2. **Advanced Heuristics Engine**
@@ -17,7 +17,7 @@ The entire stack has been upgraded from an in-memory proof-of-concept to a highl
    - Weighted risk scoring and signal correlation bonuses (e.g., overlapping IP drift with impossible travel).
 
 3. **Hardened SDK (Live Client)**
-   - Replaced fragile monkey-patching of `fetch` with robust, un-detectable `Proxy` interceptions.
+   - Replaced fragile monkey-patching of `fetch` with `Proxy` interceptions.
    - Telemetry queue batching featuring exponential backoff retries.
    - `navigator.sendBeacon` fallback for `visibilitychange` guaranteeing critical events aren't dropped when users navigate away.
    - Full XSS mitigations, including sanitized payload formatting within the dashboard.
@@ -38,11 +38,12 @@ The entire stack has been upgraded from an in-memory proof-of-concept to a highl
 
 ## Monorepo Architecture
 
-ADBIS is split into 4 core packages:
+ADBIS is split into 5 packages:
 
 - **`@bhaveshbhardwaj7/adbis-shared`**: Core types, unified `StorageAdapter` and `EventBus` contracts, Haversine utilities, and the rule-evaluation engine.
 - **`@bhaveshbhardwaj7/adbis-control-plane`**: The backend state machine featuring Fastify endpoints, SQLite persistence, and Webhook dispatching.
 - **`@bhaveshbhardwaj7/adbis-live-client`**: The embeddable zero-trust SDK designed to collect telemetry, inject DOM honeytokens, and manage the shielded UI widget.
+- **`@bhaveshbhardwaj7/adbis-sentinel`**: The scanner. Only scan systems you are allowed to test.
 - **`@bhaveshbhardwaj7/adbis-dashboard`**: A zero-build-step, dependency-free interactive HTML monitoring dashboard with SSE streams and alert acoustics.
 
 ## Quick Start
@@ -52,10 +53,10 @@ ADBIS is split into 4 core packages:
 npm install
 
 # 2. Build the workspace
-npm run build --workspaces
+npm run build
 
-# 3. Test the framework
-npx vitest run
+# 3. Test the packages
+npm test
 ```
 
 *For more details, see the individual package READMEs.*
